@@ -21,7 +21,7 @@ struct DayView: View {
         }
         .toolbar { toolbar }
         .frame(minWidth: 420, minHeight: 300)
-        .background(moveShortcuts)
+        .focusedSceneValue(\.taskActions, selectedActions)
         .sheet(item: $editing) { EditTodoView(todo: $0, store: store) }
         .onAppear {
             store.refreshToday()
@@ -86,14 +86,23 @@ struct DayView: View {
         }
         // Double-click (or Return) on a row edits it.
         .contextMenu(forSelectionType: Todo.ID.self) { ids in
-            if let id = ids.first {
-                Button("Modifier…") { editing = store.todos.first { $0.id == id } }
-                Button("Plus tard") { change(id, "Plus tard") { store.triage(id, .later) } }
+            if let id = ids.first, let actions = actions(for: id) {
+                Button(actions.todo.status == .done ? "Marquer comme à faire" : "Marquer comme faite", action: actions.toggleDone)
+                if let openContext = actions.openContext { Button("Ouvrir le contexte", action: openContext) }
+                Divider()
+                Button("Modifier…", action: actions.edit)
+                Button("Plus tard", action: actions.later)
                 Divider()
                 Button("Supprimer", role: .destructive) { change(id, "Supprimer") { store.delete(id) } }
             }
         } primaryAction: { ids in
             editing = store.todos.first { $0.id == ids.first }
+        }
+        // Space ticks the selected task, like a checkbox that has focus.
+        .onKeyPress(.space) {
+            guard let selection else { return .ignored }
+            store.toggleDone(selection)
+            return .handled
         }
         .onDeleteCommand { selection.map { id in change(id, "Supprimer") { store.delete(id) } } }
         .overlay {
@@ -112,12 +121,19 @@ struct DayView: View {
         store.undoably(id, actionName, undoManager: undoManager, change)
     }
 
-    /// Hidden buttons carrying the ⌥↑ / ⌥↓ shortcuts that reorder the selected task.
-    private var moveShortcuts: some View {
-        Group {
-            Button("") { selection.map(store.moveUp) }.keyboardShortcut(.upArrow, modifiers: .option)
-            Button("") { selection.map(store.moveDown) }.keyboardShortcut(.downArrow, modifiers: .option)
-        }
-        .opacity(0)
+    private var selectedActions: TaskActions? {
+        selection.flatMap(actions(for:))
+    }
+
+    private func actions(for id: Todo.ID) -> TaskActions? {
+        guard let todo = store.dayList().first(where: { $0.id == id }) else { return nil }
+        return TaskActions(
+            todo: todo,
+            toggleDone: { store.toggleDone(id) },
+            openContext: todo.context.map { context in { ContextOpener.open(context) } },
+            moveUp: { store.moveUp(id) },
+            moveDown: { store.moveDown(id) },
+            edit: { editing = todo },
+            later: { change(id, "Plus tard") { store.triage(id, .later) } })
     }
 }

@@ -4,7 +4,8 @@ import SwiftUI
 struct LaterView: View {
     let store: Store
     @Environment(\.undoManager) private var undoManager
-    @State private var selection: Todo.ID?
+    /// Several at once: cleaning out a stale Plus tard should not take one ⌫ per task.
+    @State private var selection: Set<Todo.ID> = []
 
     var body: some View {
         List(selection: $selection) {
@@ -25,14 +26,16 @@ struct LaterView: View {
             }
         }
         .contextMenu(forSelectionType: Todo.ID.self) { ids in
-            if let id = ids.first, let todo = store.laterList().first(where: { $0.id == id }) {
-                Button("Pour aujourd'hui") { pullToToday(id) }
-                if let context = todo.context { Button("Ouvrir le contexte") { ContextOpener.open(context) } }
+            if !ids.isEmpty {
+                Button("Pour aujourd'hui") { pullToToday(ids) }
+                if ids.count == 1, let context = store.laterList().first(where: { ids.contains($0.id) })?.context {
+                    Button("Ouvrir le contexte") { ContextOpener.open(context) }
+                }
                 Divider()
-                Button("Abandonner", role: .destructive) { drop(id) }
+                Button("Abandonner", role: .destructive) { drop(ids) }
             }
         }
-        .onDeleteCommand { selection.map(drop) }
+        .onDeleteCommand { drop(selection) }
         .focusedSceneValue(\.taskActions, selectedActions)
         .overlay {
             if store.laterList().isEmpty {
@@ -42,9 +45,9 @@ struct LaterView: View {
         .toolbar {
             ToolbarItemGroup {
                 Group {
-                    Button("Pour aujourd'hui", systemImage: "sun.max") { selection.map(pullToToday) }
+                    Button("Pour aujourd'hui", systemImage: "sun.max") { pullToToday(selection) }
                         .help("Remettre dans la journée (⌘T)")
-                    Button("Abandonner", systemImage: "minus.circle") { selection.map(drop) }
+                    Button("Abandonner", systemImage: "minus.circle") { drop(selection) }
                         .help("Abandonner (⌫)")
                 }
                 .disabled(!selected)
@@ -53,22 +56,29 @@ struct LaterView: View {
         .frame(minWidth: 420, minHeight: 300)
     }
 
-    private var selected: Bool { selection.map { id in store.laterList().contains { $0.id == id } } ?? false }
+    private var selected: Bool { store.laterList().contains { selection.contains($0.id) } }
 
     private var selectedActions: TaskActions? {
-        guard let id = selection, let todo = store.laterList().first(where: { $0.id == id }) else { return nil }
+        let todos = store.laterList().filter { selection.contains($0.id) }
+        guard let todo = todos.first else { return nil }
+        let ids = selection
         return TaskActions(
             todo: todo,
-            openContext: todo.context.map { context in { ContextOpener.open(context) } },
-            pullToToday: { pullToToday(id) },
-            drop: { drop(id) })
+            openContext: todos.count == 1 ? todo.context.map { context in { ContextOpener.open(context) } } : nil,
+            pullToToday: { pullToToday(ids) },
+            drop: { drop(ids) })
     }
 
-    private func pullToToday(_ id: Todo.ID) {
-        store.undoably(id, "Pour aujourd'hui", undoManager: undoManager) { store.pullToToday(id) }
+    // Registered in one event, the undo steps of a multiple selection group into a single ⌘Z.
+    private func pullToToday(_ ids: Set<Todo.ID>) {
+        for todo in store.laterList() where ids.contains(todo.id) {
+            store.undoably(todo.id, "Pour aujourd'hui", undoManager: undoManager) { store.pullToToday(todo.id) }
+        }
     }
 
-    private func drop(_ id: Todo.ID) {
-        store.undoably(id, "Abandonner", undoManager: undoManager) { store.triage(id, .drop) }
+    private func drop(_ ids: Set<Todo.ID>) {
+        for todo in store.laterList() where ids.contains(todo.id) {
+            store.undoably(todo.id, "Abandonner", undoManager: undoManager) { store.triage(todo.id, .drop) }
+        }
     }
 }

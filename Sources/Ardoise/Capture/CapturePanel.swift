@@ -74,6 +74,8 @@ final class CaptureController: NSObject, NSWindowDelegate {
     }
 
     private func submit() {
+        // The app may have run past 04:00 without sleeping.
+        store.refreshToday()
         store.add(title: model.title, context: model.context)
         close()
     }

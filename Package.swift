@@ -17,6 +17,7 @@ let package = Package(
             name: "Ardoise",
             dependencies: ["ArdoiseCore", "KeyboardShortcuts"]
         ),
+        .executableTarget(name: "ArdoiseCLI", dependencies: ["ArdoiseCore"]),
         .testTarget(name: "ArdoiseCoreTests", dependencies: ["ArdoiseCore"]),
     ]
 )

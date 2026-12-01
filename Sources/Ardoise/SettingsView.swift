@@ -13,7 +13,7 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            KeyboardShortcuts.Recorder("Capture", name: .capture)
+            KeyboardShortcuts.Recorder("Raccourci de capture", name: .capture)
             DatePicker("Revue du soir", selection: reviewTime, displayedComponents: .hourAndMinute)
             Toggle("Lancer au démarrage", isOn: $launchAtLogin)
                 .onChange(of: launchAtLogin) { _, enabled in

@@ -1,7 +1,7 @@
 import ArdoiseCore
 import SwiftUI
 
-/// Goes through unfinished tasks one at a time: D tomorrow (or today for leftovers), P later, A drop.
+/// Goes through unfinished tasks one at a time: F done, D tomorrow (or today for leftovers), P later, A drop.
 struct ReviewView: View {
     let store: Store
     @Environment(\.dismissWindow) private var dismissWindow
@@ -18,12 +18,13 @@ struct ReviewView: View {
     var body: some View {
         VStack(spacing: 16) {
             if let todo = pending.first {
-                Text("\(pending.count) à trier").font(.caption).foregroundStyle(.secondary)
+                Text("\(mode == .leftovers ? "Jours passés" : "Aujourd'hui") · \(pending.count) à trier").font(.caption).foregroundStyle(.secondary)
                 Text(todo.title).font(.title2).multilineTextAlignment(.center)
                 if let context = todo.context {
                     ContextChip(context: context, onTap: { ContextOpener.open(context) })
                 }
                 HStack {
+                    decision("Faite", key: "f", .done)
                     decision(nextDayLabel(for: todo), key: "d", .nextDay)
                     decision("Plus tard", key: "p", .later)
                     decision("Abandonner", key: "a", .drop, role: .destructive)

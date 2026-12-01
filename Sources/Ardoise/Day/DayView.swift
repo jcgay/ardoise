@@ -14,11 +14,14 @@ struct DayView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-            if !store.toTriage().isEmpty { triageBanner }
-            Divider()
+            if !store.toTriage().isEmpty {
+                triageBanner
+                Divider()
+            }
             list
         }
+        .navigationTitle(store.today.date().formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "fr_FR"))))
+        .navigationSubtitle(progress)
         .toolbar { toolbar }
         .frame(minWidth: 420, minHeight: 300)
         .focusedSceneValue(\.taskActions, selectedActions)
@@ -49,8 +52,7 @@ struct DayView: View {
         }
         .padding(10)
         .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-        .padding(.horizontal)
-        .padding(.bottom, 10)
+        .padding(10)
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -62,19 +64,21 @@ struct DayView: View {
                 .badge(store.laterList().count)
             Button("Historique", systemImage: "clock") { openWindow(id: "history") }
                 .help("Historique (⌘Y)")
-            // Only worth a click when today still has open tasks.
-            if !store.reviewList(store.reviewMode()).isEmpty {
+            // Leftovers have the banner's "Trier"; otherwise greyed out, not removed, so the toolbar does not shift.
+            if store.toTriage().isEmpty {
                 Button("Faire la revue", systemImage: "checklist") { openWindow(id: "review") }
                     .help("Faire la revue (⌘R)")
+                    .disabled(store.reviewList(.today).isEmpty)
             }
         }
     }
 
-    private var header: some View {
-        Text(store.today.date().formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(Locale(identifier: "fr_FR"))))
-            .font(.title2.bold())
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
+    /// "3 sur 7 faites": how far the day has gone.
+    private var progress: String {
+        let tasks = store.dayList()
+        guard !tasks.isEmpty else { return "" }
+        let done = tasks.filter { $0.status == .done }.count
+        return "\(done) sur \(tasks.count) faite\(done > 1 ? "s" : "")"
     }
 
     private var list: some View {

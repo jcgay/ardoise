@@ -130,6 +130,11 @@ public final class Store {
         guard let todo = todos.first(where: { $0.id == id }) else { return }
         let previousDay = todo.day
         switch decision {
+        case .done:
+            modify(id, saving: false) {
+                $0.status = .done
+                $0.completedAt = self.now()
+            }
         case .nextDay:
             let target = reviewTarget(for: todo, today: today, calendar: calendar)
             let position = list(of: target).filter { $0.id != id }.count

@@ -33,6 +33,8 @@ public struct Todo: Codable, Identifiable, Equatable, Sendable {
 
 /// Evening review decision for one task.
 public enum Triage: Sendable {
+    /// Already done, just not ticked: it goes to the history of its day.
+    case done
     case nextDay, later, drop
 }
 

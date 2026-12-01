@@ -174,6 +174,18 @@ struct StoreTests {
         #expect(store.todos.first?.context == nil)
     }
 
+    @Test func leftoverTriagedDoneGoesToItsDayHistory() throws {
+        let (store, clock) = makeStore(at(2026, 12, 1, 10))
+        let todo = try #require(store.add(title: "A", context: nil))
+        clock.now = at(2026, 12, 2, 10)
+        store.refreshToday()
+        store.triage(todo.id, .done)
+        #expect(store.toTriage().isEmpty)
+        #expect(store.dayList().isEmpty)
+        #expect(store.history().first?.1.first?.status == .done)
+        #expect(store.history().first?.1.first?.completedAt != nil)
+    }
+
     @Test func lateDetectionFillsOnlyAMissingContext() throws {
         let (store, _) = makeStore(at(2026, 12, 1, 10))
         let bare = try #require(store.add(title: "A", context: nil))

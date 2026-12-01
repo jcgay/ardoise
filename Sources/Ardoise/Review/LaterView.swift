@@ -34,7 +34,7 @@ struct LaterView: View {
         .onDeleteCommand { selection.map(drop) }
         .overlay {
             if store.laterList().isEmpty {
-                ContentUnavailableView("Rien pour plus tard", systemImage: "tray", description: Text("Les tâches mises de côté pendant la revue attendent ici."))
+                ContentUnavailableView("Rien pour plus tard", systemImage: "tray", description: Text("Les tâches mises de côté attendent ici, jusqu'au jour où elles reviennent dans la journée."))
             }
         }
         .toolbar {

@@ -16,8 +16,12 @@ struct ContextDetector {
         let pid = app.processIdentifier
         // Slack has no scripting API: the clipboard is read here, on the main actor.
         if bundleID == "com.tinyspeck.slackmacgap" {
-            return ContextParsing.slack(clipboard: clipboard.string, changedAt: clipboard.lastChange, now: Date())
-                ?? TaskContext(kind: .slack, label: "Slack", bundleID: bundleID)
+            let (text, changedAt) = (clipboard.string, clipboard.lastChange)
+            let withoutTitle = ContextParsing.slack(windowTitle: nil, clipboard: text, changedAt: changedAt, now: Date())
+            return await ContextParsing.firstResult(timeout: Self.timeout, fallback: withoutTitle) {
+                ContextParsing.slack(windowTitle: Accessibility.focusedWindow(pid: pid)?.title,
+                                     clipboard: text, changedAt: changedAt, now: Date())
+            }
         }
 
         // Everything touching the other app, Accessibility included, runs off the main actor:

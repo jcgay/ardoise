@@ -17,6 +17,15 @@ open build/Ardoise.app
 
 Data lives in `~/Library/Application Support/Ardoise/ardoise.json`.
 
+## Install
+
+```sh
+scripts/install.sh              # builds, copies to /Applications, restarts Ardoise
+```
+
+Run it again to update. Tasks are kept: they live outside the app bundle.
+Enable « Lancer au démarrage » in Ardoise's settings to start it at login.
+
 ## One-time signing setup
 
 macOS ties the Accessibility and Automation permissions to the app's code

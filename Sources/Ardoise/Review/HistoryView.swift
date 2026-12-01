@@ -25,6 +25,11 @@ struct HistoryView: View {
                     }
                 }
             }
+            .overlay {
+                if store.history().isEmpty {
+                    ContentUnavailableView("Rien dans l'historique", systemImage: "clock", description: Text("Les tâches faites ou abandonnées apparaissent ici, jour par jour."))
+                }
+            }
             HStack {
                 Spacer()
                 Button("Fermer") { dismiss() }.keyboardShortcut(.defaultAction)

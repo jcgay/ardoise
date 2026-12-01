@@ -5,6 +5,7 @@ import SwiftUI
 struct ReviewView: View {
     let store: Store
     @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(\.undoManager) private var undoManager
     /// Tasks already decided in this review: a leftover sent to today would otherwise come back.
     @State private var handled: Set<Todo.ID> = []
     /// Chosen when the review opens and kept until it closes.
@@ -23,9 +24,9 @@ struct ReviewView: View {
                     ContextChip(context: context, onTap: { ContextOpener.open(context) })
                 }
                 HStack {
-                    decision(nextDayLabel(for: todo), key: "d") { store.triage(todo.id, .nextDay) }
-                    decision("Plus tard", key: "p") { store.triage(todo.id, .later) }
-                    decision("Abandonner", key: "a") { store.triage(todo.id, .drop) }
+                    decision(nextDayLabel(for: todo), key: "d", .nextDay)
+                    decision("Plus tard", key: "p", .later)
+                    decision("Abandonner", key: "a", .drop, role: .destructive)
                 }
                 .id(todo.id)
             } else {
@@ -42,10 +43,12 @@ struct ReviewView: View {
         }
     }
 
-    private func decision(_ label: String, key: Character, action: @escaping () -> Void) -> some View {
-        Button {
-            if let id = pending.first?.id { handled.insert(id) }
-            action()
+    private func decision(_ label: String, key: Character, _ triage: Triage, role: ButtonRole? = nil) -> some View {
+        Button(role: role) {
+            guard let id = pending.first?.id else { return }
+            handled.insert(id)
+            // ⌘Z brings the task back to the front of the review.
+            store.undoably(id, label, undoManager: undoManager, then: { handled.remove(id) }) { store.triage(id, triage) }
         } label: {
             Text("\(label) (\(String(key).uppercased()))")
         }

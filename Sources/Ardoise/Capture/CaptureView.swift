@@ -10,6 +10,8 @@ final class CaptureModel {
     var detecting = false
     var editingLink = false
     var linkText = ""
+    /// The pasted text is not a link: the field stays open to fix it.
+    var linkRejected = false
     /// Bumped on each opening so the view moves keyboard focus back to the title field.
     var focusRequest = 0
 
@@ -21,6 +23,7 @@ final class CaptureModel {
         detecting = true
         editingLink = false
         linkText = ""
+        linkRejected = false
     }
 }
 
@@ -50,14 +53,20 @@ struct CaptureView: View {
 
     @ViewBuilder private var contextRow: some View {
         if model.editingLink {
-            TextField("Coller un lien (Slack, Gmail, Jira…)", text: $model.linkText)
-                .textFieldStyle(.roundedBorder)
-                .font(.caption)
-                .onSubmit {
-                    model.context = ContextParsing.pasted(model.linkText) ?? model.context
-                    model.editingLink = false
-                    titleFocused = true
+            // The error stays on the field's row: the panel's size is set when it opens.
+            HStack {
+                TextField("Coller un lien (Slack, Gmail, Jira…)", text: $model.linkText)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.caption)
+                    .onChange(of: model.linkText) { model.linkRejected = false }
+                    .onSubmit(submitLink)
+                if model.linkRejected {
+                    Label("Lien non reconnu", systemImage: "exclamationmark.triangle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
                 }
+            }
         } else if let context = model.context {
             ContextChip(context: context, onTap: { model.editingLink = true }, onRemove: { model.context = nil })
                 .help("Cliquer pour remplacer par un lien")
@@ -68,5 +77,15 @@ struct CaptureView: View {
                 .buttonStyle(.link)
                 .font(.caption)
         }
+    }
+
+    private func submitLink() {
+        let text = model.linkText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !text.isEmpty {
+            guard let context = ContextParsing.pasted(text) else { return model.linkRejected = true }
+            model.context = context
+        }
+        model.editingLink = false
+        titleFocused = true
     }
 }

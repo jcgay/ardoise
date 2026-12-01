@@ -36,13 +36,28 @@ public enum ContextParsing {
 
     /// A link the user pasted by hand in the capture panel.
     public static func pasted(_ text: String) -> TaskContext? {
-        guard let url = httpURL(text) else { return nil }
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A link copied from an address bar often comes without its scheme.
+        let schemeless = !text.contains("://") && text.contains(".") && !text.contains(where: \.isWhitespace)
+        guard let url = httpURL(text) ?? (schemeless ? httpURL("https://\(text)") : nil) else { return nil }
         if isSlackMessage(url) { return TaskContext(kind: .slack, label: "Slack", url: url) }
         if url.host == "mail.google.com" { return TaskContext(kind: .gmail, label: "Gmail", url: url) }
         return TaskContext(kind: .browser, label: url.host ?? url.absoluteString, url: url)
     }
 
-    public static func app(name: String, bundleID: String?, windowTitle: String?) -> TaskContext {
+    /// A link written in the title becomes the task's context and leaves the title, which keeps it
+    /// only when the chosen context points elsewhere or when nothing else would be left.
+    public static func linkInTitle(_ title: String, context: TaskContext?) -> (title: String, context: TaskContext?) {
+        let words = title.split(whereSeparator: \.isWhitespace)
+        guard let word = words.first(where: { httpURL(String($0)) != nil }),
+              let found = pasted(String(word)) else { return (title, context) }
+        guard context == nil || context?.url == found.url else { return (title, context) }
+        let rest = words.filter { $0 != word }.joined(separator: " ")
+            .trimmingCharacters(in: CharacterSet(charactersIn: ":-–—").union(.whitespaces))
+        return (rest.isEmpty ? title : rest, context ?? found)
+    }
+
+    public static func app(name:String, bundleID: String?, windowTitle: String?) -> TaskContext {
         let title = windowTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return TaskContext(kind: .app, label: title.isEmpty ? name : "\(name) · \(title)", bundleID: bundleID)
     }

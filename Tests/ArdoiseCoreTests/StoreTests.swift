@@ -214,4 +214,34 @@ struct StoreReviewAndErrorTests {
         store.add(title: "B", context: nil)
         #expect(store.saveError == nil)
     }
+
+    @Test func deleteRemovesAndRenumbers() {
+        let store = Store(fileURL: fileURL, now: { at(2026, 12, 1, 10) }, calendar: paris)
+        let a = store.add(title: "A", context: nil)!
+        store.add(title: "B", context: nil)
+        store.delete(a.id)
+        #expect(store.dayList().map(\.title) == ["B"])
+        #expect(store.dayList().map(\.position) == [0])
+    }
+
+    @Test func restoreUndoesDeleteAtFormerPlace() {
+        let store = Store(fileURL: fileURL, now: { at(2026, 12, 1, 10) }, calendar: paris)
+        store.add(title: "A", context: nil)
+        let b = store.add(title: "B", context: nil)!
+        store.add(title: "C", context: nil)
+        store.delete(b.id)
+        store.restore(b)
+        #expect(store.dayList().map(\.title) == ["A", "B", "C"])
+        #expect(store.dayList().map(\.position) == [0, 1, 2])
+    }
+
+    @Test func restoreUndoesTriage() {
+        let store = Store(fileURL: fileURL, now: { at(2026, 12, 1, 18) }, calendar: paris)
+        let a = store.add(title: "A", context: nil)!
+        store.add(title: "B", context: nil)
+        store.triage(a.id, .nextDay)
+        store.restore(a)
+        #expect(store.dayList().map(\.title) == ["A", "B"])
+        #expect(store.todos.filter { $0.day == Day("2026-12-02") }.isEmpty)
+    }
 }

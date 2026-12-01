@@ -39,7 +39,8 @@ struct ReviewView: View {
                     Label("Rien à trier", systemImage: "tray").font(.title2)
                 } else {
                     Label("Ardoise propre", systemImage: "checkmark.circle").font(.title2)
-                    Text(summary).foregroundStyle(.secondary)
+                    // Empty when the tasks were settled from the day window instead: no blank line then.
+                    if !summary.isEmpty { Text(summary).foregroundStyle(.secondary) }
                 }
                 Button("Fermer") { dismissWindow(id: "review") }.keyboardShortcut(.defaultAction)
             }

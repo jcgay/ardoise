@@ -8,9 +8,8 @@ struct EditTodoView: View {
     @State private var title: String
     @State private var context: TaskContext?
     @State private var link = ""
-    private var linkRejected: Bool {
-        !link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && ContextParsing.pasted(link) == nil
-    }
+    /// Checked on Return, not while typing: a half-pasted link is not an error yet.
+    @State private var linkRejected = false
 
     init(todo: Todo, store: Store) {
         self.todo = todo
@@ -30,9 +29,15 @@ struct EditTodoView: View {
                 }
             }
             TextField("Remplacer par un lien", text: $link)
-                .onSubmit { context = ContextParsing.pasted(link) ?? context }
+                .onChange(of: link) { linkRejected = false }
+                .onSubmit {
+                    guard !link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+                    guard let pasted = ContextParsing.pasted(link) else { return linkRejected = true }
+                    context = pasted
+                    link = ""
+                }
             if linkRejected {
-                Text("Lien non reconnu : collez une adresse web (https://…)")
+                Label("Lien non reconnu", systemImage: "exclamationmark.triangle")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

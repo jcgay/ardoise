@@ -91,6 +91,15 @@ public final class Store {
         return todo
     }
 
+    /// Marks an open task done, leaving any other as it is (unlike `toggleDone`, it never reopens).
+    public func markDone(_ id: UUID) {
+        guard todos.first(where: { $0.id == id })?.status == .open else { return }
+        modify(id) {
+            $0.status = .done
+            $0.completedAt = now()
+        }
+    }
+
     public func toggleDone(_ id: UUID) {
         modify(id) {
             $0.status = $0.status == .done ? .open : .done
@@ -198,8 +207,21 @@ public final class Store {
 
     /// Open and done tasks of a day, in order. Dropped tasks leave the list.
     private func list(of day: Day) -> [Todo] {
+        Self.dayList(todos, on: day)
+    }
+
+    /// Open and done tasks of a day, in order, shared with the `ardoise` command.
+    public nonisolated static func dayList(_ todos: [Todo], on day: Day) -> [Todo] {
         todos.filter { $0.day == day && ($0.status == .open || $0.status == .done) }
             .sorted { $0.position < $1.position }
+    }
+
+    /// Decodes the tasks file without touching it; no file means no tasks.
+    public nonisolated static func readTodos(at url: URL) throws -> [Todo] {
+        guard FileManager.default.fileExists(atPath: url.path) else { return [] }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(FileFormat.self, from: Data(contentsOf: url)).todos
     }
 
     private func shift(_ id: UUID, by offset: Int) {
@@ -223,12 +245,8 @@ public final class Store {
     }
 
     private func load() {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
         do {
-            let data = try Data(contentsOf: fileURL)
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
-            todos = try decoder.decode(FileFormat.self, from: data).todos
+            todos = try Self.readTodos(at: fileURL)
         } catch {
             // Never overwrite a file we could not read: move it aside and start empty.
             let aside = fileURL.deletingLastPathComponent()

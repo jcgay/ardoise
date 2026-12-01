@@ -4,29 +4,60 @@ import SwiftUI
 struct LaterView: View {
     let store: Store
     @Environment(\.undoManager) private var undoManager
+    @State private var selection: Todo.ID?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            List(store.laterList()) { todo in
+        List(selection: $selection) {
+            ForEach(store.laterList()) { todo in
                 HStack {
                     Text(todo.title)
                     Spacer()
+                    // How long it has waited: "Plus tard" must not quietly become a backlog.
+                    Text(todo.createdAt.formatted(.relative(presentation: .named).locale(Locale(identifier: "fr_FR"))))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     if let context = todo.context {
                         ContextChip(context: context, onTap: { ContextOpener.open(context) })
                     }
-                    Button("Pour aujourd'hui") { store.pullToToday(todo.id) }
-                    Button("Abandonner", systemImage: "xmark", role: .destructive) {
-                        store.undoably(todo.id, "Abandonner", undoManager: undoManager) { store.triage(todo.id, .drop) }
-                    }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                    .help("Abandonner")
                 }
+                .tag(todo.id)
             }
-            .overlay {
-                if store.laterList().isEmpty { ContentUnavailableView("Rien pour plus tard", systemImage: "tray") }
+        }
+        .contextMenu(forSelectionType: Todo.ID.self) { ids in
+            if let id = ids.first, let todo = store.laterList().first(where: { $0.id == id }) {
+                Button("Pour aujourd'hui") { pullToToday(id) }
+                if let context = todo.context { Button("Ouvrir le contexte") { ContextOpener.open(context) } }
+                Divider()
+                Button("Abandonner", role: .destructive) { drop(id) }
+            }
+        }
+        .onDeleteCommand { selection.map(drop) }
+        .overlay {
+            if store.laterList().isEmpty {
+                ContentUnavailableView("Rien pour plus tard", systemImage: "tray", description: Text("Les tâches mises de côté pendant la revue attendent ici."))
+            }
+        }
+        .toolbar {
+            ToolbarItemGroup {
+                Group {
+                    Button("Pour aujourd'hui", systemImage: "sun.max") { selection.map(pullToToday) }
+                        .help("Remettre dans la journée")
+                    Button("Abandonner", systemImage: "minus.circle") { selection.map(drop) }
+                        .help("Abandonner (⌫)")
+                }
+                .disabled(!selected)
             }
         }
         .frame(minWidth: 420, minHeight: 300)
+    }
+
+    private var selected: Bool { selection.map { id in store.laterList().contains { $0.id == id } } ?? false }
+
+    private func pullToToday(_ id: Todo.ID) {
+        store.undoably(id, "Pour aujourd'hui", undoManager: undoManager) { store.pullToToday(id) }
+    }
+
+    private func drop(_ id: Todo.ID) {
+        store.undoably(id, "Abandonner", undoManager: undoManager) { store.triage(id, .drop) }
     }
 }

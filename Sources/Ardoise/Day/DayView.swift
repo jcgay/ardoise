@@ -4,6 +4,7 @@ import SwiftUI
 struct DayView: View {
     let store: Store
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.undoManager) private var undoManager
     @State private var selection: Todo.ID?
     @State private var editing: Todo?
     @State private var showError = false
@@ -76,15 +77,26 @@ struct DayView: View {
             .onMove { store.move(fromOffsets: $0, toOffset: $1) }
         }
         // Double-click (or Return) on a row edits it.
-        .contextMenu(forSelectionType: Todo.ID.self) { _ in
+        .contextMenu(forSelectionType: Todo.ID.self) { ids in
+            if let id = ids.first {
+                Button("Modifier…") { editing = store.todos.first { $0.id == id } }
+                Button("Plus tard") { change(id, "Plus tard") { store.triage(id, .later) } }
+                Divider()
+                Button("Supprimer", role: .destructive) { change(id, "Supprimer") { store.delete(id) } }
+            }
         } primaryAction: { ids in
             editing = store.todos.first { $0.id == ids.first }
         }
+        .onDeleteCommand { selection.map { id in change(id, "Supprimer") { store.delete(id) } } }
         .overlay {
             if store.dayList().isEmpty {
                 ContentUnavailableView("Ardoise vide", systemImage: "square.and.pencil", description: Text("⌃⌥Espace pour noter une tâche."))
             }
         }
+    }
+
+    private func change(_ id: Todo.ID, _ actionName: String, _ change: () -> Void) {
+        store.undoably(id, actionName, undoManager: undoManager, change)
     }
 
     /// Hidden buttons carrying the ⌥↑ / ⌥↓ shortcuts that reorder the selected task.

@@ -147,6 +147,28 @@ public final class Store {
         save()
     }
 
+    /// Removes a task for good, e.g. a mistaken capture. `restore` undoes it.
+    public func delete(_ id: UUID) {
+        guard let todo = todos.first(where: { $0.id == id }) else { return }
+        todos.removeAll { $0.id == id }
+        if let day = todo.day { renumber(list(of: day).map(\.id), saving: false) }
+        save()
+    }
+
+    /// Puts back a task as it was before a change (delete, triage), at its former place in its day.
+    public func restore(_ todo: Todo) {
+        let current = todos.first { $0.id == todo.id }
+        todos.removeAll { $0.id == todo.id }
+        todos.append(todo)
+        if let day = todo.day, todo.status == .open || todo.status == .done {
+            var ids = list(of: day).map(\.id).filter { $0 != todo.id }
+            ids.insert(todo.id, at: min(todo.position, ids.count))
+            renumber(ids, saving: false)
+        }
+        if let day = current?.day, day != todo.day { renumber(list(of: day).map(\.id), saving: false) }
+        save()
+    }
+
     /// Brings a later task back at the end of today.
     public func pullToToday(_ id: UUID) {
         let position = list(of: today).count

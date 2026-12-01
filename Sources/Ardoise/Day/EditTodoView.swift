@@ -8,6 +8,9 @@ struct EditTodoView: View {
     @State private var title: String
     @State private var context: TaskContext?
     @State private var link = ""
+    private var linkRejected: Bool {
+        !link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && ContextParsing.pasted(link) == nil
+    }
 
     init(todo: Todo, store: Store) {
         self.todo = todo
@@ -28,6 +31,11 @@ struct EditTodoView: View {
             }
             TextField("Remplacer par un lien", text: $link)
                 .onSubmit { context = ContextParsing.pasted(link) ?? context }
+            if linkRejected {
+                Text("Lien non reconnu : collez une adresse web (https://…)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
         .padding()
         .frame(width: 420)
@@ -35,7 +43,8 @@ struct EditTodoView: View {
             ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Enregistrer") {
-                    store.update(todo.id, title: title, context: ContextParsing.pasted(link) ?? context)
+                    let (title, context) = ContextParsing.linkInTitle(title, context: ContextParsing.pasted(link) ?? context)
+                    store.update(todo.id, title: title, context: context)
                     dismiss()
                 }
             }

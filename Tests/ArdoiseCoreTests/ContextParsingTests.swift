@@ -92,4 +92,27 @@ struct ContextParsingTests {
         let result = await ContextParsing.firstResult(timeout: .seconds(1), fallback: "fallback") { "fast" }
         #expect(result == "fast")
     }
+
+    @Test func pastedLinkWithoutScheme() {
+        #expect(ContextParsing.pasted("example.slack.com/archives/C1/p2")?.kind == .slack)
+        #expect(ContextParsing.pasted("not a link") == nil)
+    }
+
+    @Test func linkInTitleBecomesContext() {
+        let (title, context) = ContextParsing.linkInTitle("Tickets de Charles : https://example.slack.com/archives/C1/p2", context: nil)
+        #expect(title == "Tickets de Charles")
+        #expect(context?.kind == .slack)
+    }
+
+    @Test func linkInTitleMatchingContextLeavesTitle() {
+        let slack = TaskContext(kind: .slack, label: "Slack", url: URL(string: "https://example.slack.com/archives/C1/p2"))
+        #expect(ContextParsing.linkInTitle("Voir https://example.slack.com/archives/C1/p2", context: slack) == ("Voir", slack))
+    }
+
+    @Test func linkInTitleKeptWhenContextPointsElsewhere() {
+        let herdr = TaskContext(kind: .herdr, label: "soup-cve")
+        let title = "Voir https://example.com/x"
+        #expect(ContextParsing.linkInTitle(title, context: herdr) == (title, herdr))
+        #expect(ContextParsing.linkInTitle("https://example.com/x", context: nil).title == "https://example.com/x")
+    }
 }

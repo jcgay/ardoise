@@ -173,6 +173,16 @@ struct StoreTests {
         #expect(store.todos.first?.title == "B")
         #expect(store.todos.first?.context == nil)
     }
+
+    @Test func lateDetectionFillsOnlyAMissingContext() throws {
+        let (store, _) = makeStore(at(2026, 12, 1, 10))
+        let bare = try #require(store.add(title: "A", context: nil))
+        let linked = try #require(store.add(title: "B", context: TaskContext(kind: .app, label: "Mail")))
+        let detected = TaskContext(kind: .app, label: "Slack")
+        store.attachDetected(detected, to: bare.id)
+        store.attachDetected(detected, to: linked.id)
+        #expect(store.dayList().map(\.context?.label) == ["Slack", "Mail"])
+    }
 }
 
 @MainActor

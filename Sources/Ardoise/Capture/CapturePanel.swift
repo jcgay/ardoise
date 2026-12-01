@@ -98,6 +98,7 @@ final class CaptureController: NSObject, NSWindowDelegate {
         }
         // A quick Return must not cost the context: detection keeps running and fills it in.
         if let todo, context == nil, model.detecting { awaitingContext = todo.id }
+        if todo != nil { NotificationCenter.default.post(name: .taskCaptured, object: nil) }
         close()
     }
 

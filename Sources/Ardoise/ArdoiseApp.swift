@@ -96,18 +96,35 @@ private struct MenuContent: View {
 private struct MenuBarLabel: View {
     @Environment(\.openWindow) private var openWindow
     private let store = AppState.store
+    /// A checkmark for a second after a capture: swapped, not animated, so Reduce Motion has nothing to tone down.
+    @State private var captured = false
 
     var body: some View {
         let leftovers = !store.toTriage().isEmpty
-        Image(nsImage: leftovers ? MenuBarIcon.attention : MenuBarIcon.image)
-            .accessibilityLabel(leftovers ? "Ardoise, tâches des jours passés à trier" : "Ardoise")
-            .onChange(of: "\(store.today.iso) \(store.reviewList(.today).count)", initial: true) {
-                ReviewReminder.reschedule(store: store)
+        Group {
+            if captured {
+                Image(systemName: "checkmark").accessibilityLabel("Ardoise, tâche ajoutée")
+            } else {
+                Image(nsImage: leftovers ? MenuBarIcon.attention : MenuBarIcon.image)
+                    .accessibilityLabel(leftovers ? "Ardoise, tâches des jours passés à trier" : "Ardoise")
             }
-            .onReceive(NotificationCenter.default.publisher(for: .openReview)) { _ in
-                openWindow(id: "review")
-                NSApp.activate()
-            }
+        }
+        .task(id: captured) {
+            guard captured else { return }
+            try? await Task.sleep(for: .seconds(1.2))
+            captured = false
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .taskCaptured)) { _ in
+            captured = true
+            AccessibilityNotification.Announcement("Tâche ajoutée").post()
+        }
+        .onChange(of: "\(store.today.iso) \(store.reviewList(.today).count)", initial: true) {
+            ReviewReminder.reschedule(store: store)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .openReview)) { _ in
+            openWindow(id: "review")
+            NSApp.activate()
+        }
     }
 }
 

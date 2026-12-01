@@ -5,6 +5,8 @@ import UserNotifications
 extension Notification.Name {
     /// Asks the menu bar item, always alive, to open the review window.
     static let openReview = Notification.Name("ardoise.openReview")
+    /// A capture was added: the menu bar icon confirms it, since the panel closes at once.
+    static let taskCaptured = Notification.Name("ardoise.taskCaptured")
 }
 
 /// One notification inviting to do the evening review, rescheduled whenever today's open tasks

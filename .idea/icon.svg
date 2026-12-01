@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!-- Project icon for JetBrains IDEs: the Ardoise app icon simplified for small sizes. -->
+  <rect x="1" y="1" width="30" height="30" rx="7" fill="#B87940"/>
+  <rect x="3.5" y="3.5" width="25" height="25" rx="5" fill="#26302D"/>
+  <g fill="none" stroke="#F3EFE4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4">
+    <path d="M7.5 11 l2 2 l4 -4.5"/>
+    <path d="M16.5 11 H24" opacity="0.5"/>
+    <path d="M8 17.5 h3"/>
+    <path d="M16.5 17.5 H23"/>
+    <path d="M8 23 h3"/>
+    <path d="M16.5 23 H21"/>
+  </g>
+</svg>

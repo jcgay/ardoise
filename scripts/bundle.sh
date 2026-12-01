@@ -11,6 +11,7 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin_dir/Ardoise" "$app/Contents/MacOS/"
 cp Support/Info.plist "$app/Contents/"
+cp Support/Icon/AppIcon.icns "$app/Contents/Resources/"
 # SwiftPM resource bundles (e.g. KeyboardShortcuts localizations) must sit in Resources.
 find "$bin_dir" -maxdepth 1 -name '*.bundle' -exec cp -R {} "$app/Contents/Resources/" \;
 

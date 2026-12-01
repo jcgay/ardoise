@@ -1,3 +1,6 @@
 .build/
 build/
 .superpowers/
+# Only the project icon is shared; the rest of .idea is per-machine.
+.idea/*
+!.idea/icon.svg

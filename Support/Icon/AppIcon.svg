@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Bistro slate: wooden frame, slate board, today's list in chalk. macOS icon grid: 824 px body, 100 px margin.
+       Flat fills only: ImageMagick's SVG renderer, used to build the .icns, bands gradients. -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#B87940"/>
+  <rect x="100" y="100" width="824" height="412" rx="185" fill="#C98D52"/>
+  <rect x="100" y="300" width="824" height="212" fill="#C98D52"/>
+  <rect x="158" y="158" width="708" height="708" rx="132" fill="#26302D"/>
+  <g fill="none" stroke="#F3EFE4" stroke-linecap="round" stroke-linejoin="round" stroke-width="38">
+    <path d="M262 372 l46 46 l92 -104"/>
+    <path d="M462 372 H760" opacity="0.5"/>
+    <circle cx="324" cy="540" r="36" stroke-width="30" opacity="0.9"/>
+    <path d="M462 540 H736" opacity="0.9"/>
+    <circle cx="324" cy="700" r="36" stroke-width="30" opacity="0.9"/>
+    <path d="M462 700 H676" opacity="0.9"/>
+  </g>
+  <rect x="644" y="880" width="132" height="28" rx="10" fill="#F3EFE4"/>
+</svg>

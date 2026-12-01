@@ -71,8 +71,9 @@ Target `ArdoiseCLI`, copied by `scripts/bundle.sh` to
 **App.**
 - `Support/Info.plist` declares the `ardoise` URL scheme.
 - The `AppDelegate` handles `application(_:open:)` (no window opened) and
-  routes `done?id=` to `Store.markDone`, registered with the app's undo like
-  a click would be. Unknown hosts or ids are ignored.
+  routes `done?id=` to `Store.markDone`. Unknown hosts or ids are ignored.
+  No ⌘Z for it: the app's undo managers belong to its windows, and a change
+  from the terminal has none.
 
 ## Calls made by Claude (to check)
 

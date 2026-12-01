@@ -24,7 +24,8 @@ struct DayView: View {
         .navigationSubtitle(progress)
         .toolbar { toolbar }
         .frame(minWidth: 420, minHeight: 300)
-        .focusedSceneValue(\.taskActions, selectedActions)
+        // Not behind the edit sheet: ⌘Return there must not tick the task.
+        .focusedSceneValue(\.taskActions, editing == nil ? selectedActions : nil)
         .sheet(item: $editing) { EditTodoView(todo: $0, store: store) }
         .onAppear {
             store.refreshToday()

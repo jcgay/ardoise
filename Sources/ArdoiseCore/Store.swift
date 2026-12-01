@@ -180,14 +180,18 @@ public final class Store {
         save()
     }
 
-    /// Brings a later task back at the end of today.
+    /// Brings a later, done or dropped task back, open, at the end of today.
     public func pullToToday(_ id: UUID) {
-        let position = list(of: today).count
-        modify(id) {
+        guard let previousDay = todos.first(where: { $0.id == id })?.day ?? Optional(today) else { return }
+        let position = list(of: today).filter { $0.id != id }.count
+        modify(id, saving: false) {
             $0.day = self.today
             $0.position = position
             $0.status = .open
+            $0.completedAt = nil
         }
+        if previousDay != today { renumber(list(of: previousDay).map(\.id), saving: false) }
+        save()
     }
 
     // MARK: Internals

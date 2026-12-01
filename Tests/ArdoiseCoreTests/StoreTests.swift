@@ -186,6 +186,23 @@ struct StoreTests {
         #expect(store.history().first?.1.first?.completedAt != nil)
     }
 
+    @Test func historyTaskComesBackOpenAtTheEndOfToday() throws {
+        let (store, clock) = makeStore(at(2026, 12, 1, 10))
+        let done = try #require(store.add(title: "Done", context: nil))
+        let kept = try #require(store.add(title: "Kept", context: nil))
+        store.toggleDone(done.id)
+        store.toggleDone(kept.id)
+        clock.now = at(2026, 12, 2, 10)
+        store.refreshToday()
+        let today = try #require(store.add(title: "Today", context: nil))
+        store.pullToToday(done.id)
+        #expect(store.dayList().map(\.title) == [today.title, "Done"])
+        #expect(store.dayList().last?.status == .open)
+        #expect(store.dayList().last?.completedAt == nil)
+        #expect(store.history().first?.1.map(\.title) == ["Kept"])
+        #expect(store.history().first?.1.first?.position == 0)
+    }
+
     @Test func lateDetectionFillsOnlyAMissingContext() throws {
         let (store, _) = makeStore(at(2026, 12, 1, 10))
         let bare = try #require(store.add(title: "A", context: nil))

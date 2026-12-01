@@ -23,6 +23,13 @@ struct ContextChip: View {
         .background(.quaternary, in: Capsule())
         .contentShape(Capsule())
         .onTapGesture { onTap?() }
+        // A tap gesture alone is invisible to VoiceOver and Accessibility clients: expose the chip as one button.
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { onTap?() }
+        .accessibilityActions {
+            if let onRemove { Button("Retirer le contexte", action: onRemove) }
+        }
     }
 }
 

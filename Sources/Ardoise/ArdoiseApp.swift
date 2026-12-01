@@ -81,12 +81,19 @@ private struct MenuContent: View {
     }
 }
 
-/// The menu bar icon is always alive, so it relays requests to open the review (from the notification).
+/// The menu bar icon is always alive, so it relays requests to open the review (from the notification),
+/// shows when leftovers wait, and keeps the review reminder in step with today's open tasks.
 private struct MenuBarLabel: View {
     @Environment(\.openWindow) private var openWindow
+    private let store = AppState.store
 
     var body: some View {
-        Image(nsImage: MenuBarIcon.image)
+        let leftovers = !store.toTriage().isEmpty
+        Image(nsImage: leftovers ? MenuBarIcon.attention : MenuBarIcon.image)
+            .accessibilityLabel(leftovers ? "Ardoise, tâches des jours passés à trier" : "Ardoise")
+            .onChange(of: "\(store.today.iso) \(store.reviewList(.today).isEmpty)", initial: true) {
+                ReviewReminder.reschedule(store: store)
+            }
             .onReceive(NotificationCenter.default.publisher(for: .openReview)) { _ in
                 openWindow(id: "review")
                 NSApp.activate()
@@ -103,11 +110,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { AppState.store.refreshToday() }
         }
+        // Nor one that stayed awake past it: the menu bar dot and the reminder follow the day.
+        Timer.scheduledTimer(withTimeInterval: 15 * 60, repeats: true) { _ in
+            MainActor.assumeIsolated { AppState.store.refreshToday() }
+        }
         UNUserNotificationCenter.current().delegate = self
-        let defaults = UserDefaults.standard
-        ReviewReminder.schedule(
-            hour: defaults.object(forKey: "reviewHour") as? Int ?? 18,
-            minute: defaults.object(forKey: "reviewMinute") as? Int ?? 0)
     }
 
     nonisolated func userNotificationCenter(

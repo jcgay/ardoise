@@ -89,7 +89,7 @@ struct SettingsView: View {
             let components = Calendar.current.dateComponents([.hour, .minute], from: date)
             reviewHour = components.hour ?? 18
             reviewMinute = components.minute ?? 0
-            ReviewReminder.schedule(hour: reviewHour, minute: reviewMinute)
+            ReviewReminder.reschedule(store: AppState.store)
         }
     }
 }

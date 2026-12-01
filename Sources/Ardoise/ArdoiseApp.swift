@@ -10,6 +10,10 @@ struct ArdoiseApp: App {
         Window("Ardoise", id: "day") {
             DayView(store: AppState.store)
         }
+        Window("Revue", id: "review") {
+            ReviewView(store: AppState.store)
+        }
+        .windowResizability(.contentSize)
     }
 }
 

@@ -1,0 +1,62 @@
+import ArdoiseCore
+import SwiftUI
+
+/// Goes through unfinished tasks one at a time: D tomorrow (or today for leftovers), P later, A drop.
+struct ReviewView: View {
+    let store: Store
+    @Environment(\.dismissWindow) private var dismissWindow
+    /// Tasks already decided in this review: a leftover sent to today would otherwise come back.
+    @State private var handled: Set<Todo.ID> = []
+    /// Chosen when the review opens and kept until it closes.
+    @State private var mode = ReviewMode.today
+
+    private var pending: [Todo] {
+        store.reviewList(mode).filter { !handled.contains($0.id) }
+    }
+
+    var body: some View {
+        VStack(spacing: 16) {
+            if let todo = pending.first {
+                Text("\(pending.count) à trier").font(.caption).foregroundStyle(.secondary)
+                Text(todo.title).font(.title2).multilineTextAlignment(.center)
+                if let context = todo.context {
+                    ContextChip(context: context, onTap: { ContextOpener.open(context) })
+                }
+                HStack {
+                    decision(nextDayLabel(for: todo), key: "d") { store.triage(todo.id, .nextDay) }
+                    decision("Plus tard", key: "p") { store.triage(todo.id, .later) }
+                    decision("Abandonner", key: "a") { store.triage(todo.id, .drop) }
+                }
+                .id(todo.id)
+            } else {
+                Text("Ardoise propre ✓").font(.title2)
+                Button("Fermer") { dismissWindow(id: "review") }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(24)
+        .frame(minWidth: 460, minHeight: 200)
+        .onAppear {
+            store.refreshToday()
+            handled = []
+            mode = store.reviewMode()
+        }
+    }
+
+    private func decision(_ label: String, key: Character, action: @escaping () -> Void) -> some View {
+        Button {
+            if let id = pending.first?.id { handled.insert(id) }
+            action()
+        } label: {
+            Text("\(label) (\(String(key).uppercased()))")
+        }
+        .keyboardShortcut(KeyEquivalent(key), modifiers: [])
+    }
+
+    private func nextDayLabel(for todo: Todo) -> String {
+        let target = reviewTarget(for: todo, today: store.today)
+        if target == store.today { return "Aujourd'hui" }
+        if target == store.today.adding(days: 1) { return "Demain" }
+        let weekday = target.date().formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "fr_FR")))
+        return "Demain (\(weekday))"
+    }
+}

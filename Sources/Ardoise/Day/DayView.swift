@@ -7,6 +7,10 @@ struct DayView: View {
     @State private var selection: Todo.ID?
     @State private var editing: Todo?
     @State private var showError = false
+    @State private var showLater = false
+    @State private var showHistory = false
+    /// Last day the review was opened automatically, so it is offered once, not on every window open.
+    @AppStorage("reviewOfferedDay") private var reviewOfferedDay = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,13 +26,21 @@ struct DayView: View {
             }
             Divider()
             list
+            Divider()
+            footer
         }
         .frame(minWidth: 420, minHeight: 300)
         .background(moveShortcuts)
         .sheet(item: $editing) { EditTodoView(todo: $0, store: store) }
+        .sheet(isPresented: $showLater) { LaterView(store: store) }
+        .sheet(isPresented: $showHistory) { HistoryView(store: store) }
         .onAppear {
             store.refreshToday()
             showError = store.loadError != nil
+            if !store.toTriage().isEmpty, reviewOfferedDay != store.today.iso {
+                reviewOfferedDay = store.today.iso
+                openWindow(id: "review")
+            }
         }
         .onChange(of: store.saveError) { _, error in showError = error != nil }
         .alert("Ardoise", isPresented: $showError) {
@@ -36,6 +48,17 @@ struct DayView: View {
         } message: {
             Text(store.saveError ?? store.loadError ?? "")
         }
+    }
+
+    private var footer: some View {
+        HStack {
+            Button("Plus tard (\(store.laterList().count))") { showLater = true }
+            Button("Historique") { showHistory = true }
+            Spacer()
+            Button("Faire la revue") { openWindow(id: "review") }
+        }
+        .buttonStyle(.borderless)
+        .padding(10)
     }
 
     private var header: some View {

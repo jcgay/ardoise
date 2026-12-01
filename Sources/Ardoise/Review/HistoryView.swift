@@ -1,0 +1,36 @@
+import ArdoiseCore
+import SwiftUI
+
+struct HistoryView: View {
+    let store: Store
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text("Historique").font(.title2.bold())
+            List {
+                ForEach(store.history(), id: \.0) { day, todos in
+                    Section(day.date().formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "fr_FR")))) {
+                        ForEach(todos) { todo in
+                            HStack {
+                                Image(systemName: todo.status == .done ? "checkmark" : "xmark")
+                                    .foregroundStyle(todo.status == .done ? .green : .secondary)
+                                Text(todo.title).foregroundStyle(todo.status == .done ? .primary : .secondary)
+                                Spacer()
+                                if let context = todo.context {
+                                    ContextChip(context: context, onTap: { ContextOpener.open(context) })
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            HStack {
+                Spacer()
+                Button("Fermer") { dismiss() }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding()
+        .frame(width: 520, height: 480)
+    }
+}

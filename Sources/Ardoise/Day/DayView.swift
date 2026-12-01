@@ -91,10 +91,15 @@ struct DayView: View {
     private var list: some View {
         List(selection: $selection) {
             ForEach(store.dayList()) { todo in
-                TodoRow(todo: todo, store: store, renaming: renaming == todo.id) { rename(todo.id, to: $0) }
+                TodoRow(todo: todo, onToggle: { toggleDone(todo.id) }, renaming: renaming == todo.id) { rename(todo.id, to: $0) }
                     .tag(todo.id)
             }
-            .onMove { store.move(fromOffsets: $0, toOffset: $1) }
+            .onMove { source, destination in
+                // One row at a time: the list selects a single task, and undo puts that one back.
+                let tasks = store.dayList()
+                guard let index = source.first, tasks.indices.contains(index) else { return }
+                change(tasks[index].id, "Déplacer") { store.move(fromOffsets: source, toOffset: destination) }
+            }
         }
         // Double-click (or Return) on a row renames it in place.
         .contextMenu(forSelectionType: Todo.ID.self) { ids in
@@ -114,7 +119,7 @@ struct DayView: View {
         // Space ticks the selected task, like a checkbox that has focus.
         .onKeyPress(.space) {
             guard let selection, renaming == nil else { return .ignored }
-            store.toggleDone(selection)
+            toggleDone(selection)
             return .handled
         }
         .onDeleteCommand { selection.map { id in change(id, "Supprimer") { store.delete(id) } } }
@@ -138,8 +143,15 @@ struct DayView: View {
         // Return then the field's loss of focus both report: only the first one counts.
         guard renaming == id else { return }
         renaming = nil
-        guard let title, let todo = store.dayList().first(where: { $0.id == id }), title != todo.title else { return }
+        guard let title, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let todo = store.dayList().first(where: { $0.id == id }), title != todo.title else { return }
         change(id, "Renommer") { store.update(id, title: title, context: todo.context) }
+    }
+
+    /// Every way of ticking (checkbox, Space, ⌘Return) goes through undo, so ⌘Z never skips it to undo an older change.
+    private func toggleDone(_ id: Todo.ID) {
+        let done = store.dayList().first { $0.id == id }?.status == .done
+        change(id, done ? "Marquer comme à faire" : "Marquer comme faite") { store.toggleDone(id) }
     }
 
     private var selectedActions: TaskActions? {
@@ -150,10 +162,10 @@ struct DayView: View {
         guard let todo = store.dayList().first(where: { $0.id == id }) else { return nil }
         return TaskActions(
             todo: todo,
-            toggleDone: { store.toggleDone(id) },
+            toggleDone: { toggleDone(id) },
             openContext: todo.context.map { context in { ContextOpener.open(context) } },
-            moveUp: { store.moveUp(id) },
-            moveDown: { store.moveDown(id) },
+            moveUp: { change(id, "Monter") { store.moveUp(id) } },
+            moveDown: { change(id, "Descendre") { store.moveDown(id) } },
             rename: { renaming = id },
             edit: { editing = todo },
             later: { change(id, "Plus tard") { store.triage(id, .later) } })

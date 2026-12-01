@@ -274,6 +274,22 @@ struct StoreReviewAndErrorTests {
         #expect(store.dayList().map(\.position) == [0, 1, 2])
     }
 
+    @Test func restoreUndoesMoveAndTick() {
+        let store = Store(fileURL: fileURL, now: { at(2026, 12, 1, 10) }, calendar: paris)
+        store.add(title: "A", context: nil)
+        let b = store.add(title: "B", context: nil)!
+        store.add(title: "C", context: nil)
+        store.moveUp(b.id)
+        store.restore(b)
+        #expect(store.dayList().map(\.title) == ["A", "B", "C"])
+        store.move(fromOffsets: [1], toOffset: 3)
+        store.restore(b)
+        #expect(store.dayList().map(\.title) == ["A", "B", "C"])
+        store.toggleDone(b.id)
+        store.restore(b)
+        #expect(store.dayList().map(\.status) == [.open, .open, .open])
+    }
+
     @Test func restoreUndoesTriage() {
         let store = Store(fileURL: fileURL, now: { at(2026, 12, 1, 18) }, calendar: paris)
         let a = store.add(title: "A", context: nil)!

@@ -3,7 +3,7 @@ import SwiftUI
 
 struct TodoRow: View {
     let todo: Todo
-    let store: Store
+    var onToggle: () -> Void = {}
     var renaming = false
     /// The new title, or nil when renaming is cancelled.
     var onRename: (String?) -> Void = { _ in }
@@ -12,7 +12,7 @@ struct TodoRow: View {
 
     var body: some View {
         HStack {
-            Toggle(todo.title, isOn: Binding(get: { todo.status == .done }, set: { _ in store.toggleDone(todo.id) }))
+            Toggle(todo.title, isOn: Binding(get: { todo.status == .done }, set: { _ in onToggle() }))
                 .toggleStyle(.checkbox)
                 .labelsHidden()
             if renaming {

@@ -68,8 +68,12 @@ struct CaptureView: View {
                 }
             }
         } else if let context = model.context {
-            ContextChip(context: context, onTap: { model.editingLink = true }, onRemove: { model.context = nil })
-                .help("Cliquer pour remplacer par un lien")
+            HStack(spacing: 8) {
+                ContextChip(context: context, onRemove: { model.context = nil })
+                Button("Remplacer") { model.editingLink = true }
+                    .buttonStyle(.link)
+                    .font(.caption)
+            }
         } else if model.detecting {
             Text("Détection…").font(.caption).foregroundStyle(.secondary)
         } else {

@@ -14,7 +14,7 @@ jobs:
     # The package targets macOS 26, so it needs the macOS 26 SDK.
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: swift --version
       - run: swift test
       # Checks the release build and the .app assembly; signs ad hoc since the runner has no identity.

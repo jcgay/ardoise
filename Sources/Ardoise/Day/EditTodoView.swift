@@ -5,7 +5,6 @@ struct EditTodoView: View {
     let todo: Todo
     let store: Store
     @Environment(\.dismiss) private var dismiss
-    @State private var title: String
     @State private var context: TaskContext?
     @State private var link = ""
     /// Checked on Return, not while typing: a half-pasted link is not an error yet.
@@ -14,13 +13,13 @@ struct EditTodoView: View {
     init(todo: Todo, store: Store) {
         self.todo = todo
         self.store = store
-        _title = State(initialValue: todo.title)
         _context = State(initialValue: todo.context)
     }
 
     var body: some View {
         Form {
-            TextField("Tâche", text: $title)
+            // Renaming happens in the list itself: here the title only says which task this is.
+            LabeledContent("Tâche", value: todo.title)
             LabeledContent("Contexte") {
                 if let context {
                     ContextChip(context: context, onRemove: { self.context = nil })
@@ -48,8 +47,7 @@ struct EditTodoView: View {
             ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Enregistrer") {
-                    let (title, context) = ContextParsing.linkInTitle(title, context: ContextParsing.pasted(link) ?? context)
-                    store.update(todo.id, title: title, context: context)
+                    store.update(todo.id, title: todo.title, context: ContextParsing.pasted(link) ?? context)
                     dismiss()
                 }
             }

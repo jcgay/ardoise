@@ -47,6 +47,7 @@ struct CaptureView: View {
         }
         .padding(14)
         .frame(width: 520, alignment: .leading)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
         .onExitCommand(perform: onCancel)
         .onChange(of: model.focusRequest, initial: true) {
             // Deferred: focus set before the panel is key is ignored.

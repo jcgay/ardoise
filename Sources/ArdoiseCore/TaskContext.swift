@@ -12,13 +12,14 @@ public struct TaskContext: Codable, Equatable, Sendable {
     public var url: URL?
     /// App to activate when there is no URL to open.
     public var bundleID: String?
-    public var herdrWorkspaceID: String?
+    /// Where a Herdr context was captured, to go back to its agent.
+    public var herdr: HerdrLocation?
 
-    public init(kind: Kind, label: String, url: URL? = nil, bundleID: String? = nil, herdrWorkspaceID: String? = nil) {
+    public init(kind: Kind, label: String, url: URL? = nil, bundleID: String? = nil, herdr: HerdrLocation? = nil) {
         self.kind = kind
         self.label = label
         self.url = url
         self.bundleID = bundleID
-        self.herdrWorkspaceID = herdrWorkspaceID
+        self.herdr = herdr
     }
 }

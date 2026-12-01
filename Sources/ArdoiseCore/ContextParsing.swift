@@ -29,28 +29,6 @@ public enum ContextParsing {
         (url.host?.hasSuffix(".slack.com") ?? false) && url.path.hasPrefix("/archives/")
     }
 
-    public static func herdr(snapshotJSON: Data) -> TaskContext? {
-        struct Envelope: Decodable {
-            struct Result: Decodable { let snapshot: Snapshot }
-            struct Snapshot: Decodable {
-                let focused_workspace_id: String?
-                let workspaces: [Workspace]
-            }
-            struct Workspace: Decodable {
-                struct Worktree: Decodable { let repo_name: String? }
-                let workspace_id: String
-                let label: String
-                let worktree: Worktree?
-            }
-            let result: Result
-        }
-        guard let snapshot = try? JSONDecoder().decode(Envelope.self, from: snapshotJSON).result.snapshot,
-              let workspace = snapshot.workspaces.first(where: { $0.workspace_id == snapshot.focused_workspace_id })
-        else { return nil }
-        let label = [workspace.label, workspace.worktree?.repo_name].compactMap { $0 }.joined(separator: " · ")
-        return TaskContext(kind: .herdr, label: label, bundleID: "dev.herdr.app", herdrWorkspaceID: workspace.workspace_id)
-    }
-
     public static func intellij(windowTitle: String, documentURL: URL?) -> TaskContext {
         let url = documentURL.flatMap { $0.isFileURL ? URL(string: "idea://open?file=\($0.path)") : nil }
         return TaskContext(kind: .intellij, label: windowTitle, url: url, bundleID: "com.jetbrains.intellij")

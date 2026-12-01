@@ -47,37 +47,6 @@ struct ContextParsingTests {
         #expect(ContextParsing.slack(clipboard: "https://evil.com/slack.com/archives/x", changedAt: now, now: now) == nil)
     }
 
-    @Test func herdrFocusedWorkspace() throws {
-        let json = """
-        {"id":"cli:api:snapshot","result":{"type":"session_snapshot","snapshot":{
-          "focused_workspace_id":"w2",
-          "workspaces":[
-            {"workspace_id":"w1","label":"docs","focused":false,"worktree":null},
-            {"workspace_id":"w2","label":"api","focused":true,
-             "worktree":{"repo_name":"merlin","checkout_path":"/src/merlin","repo_root":"/src/merlin","repo_key":"k","is_linked_worktree":false}}
-          ]}}}
-        """
-        let context = try #require(ContextParsing.herdr(snapshotJSON: Data(json.utf8)))
-        #expect(context.kind == .herdr)
-        #expect(context.label == "api · merlin")
-        #expect(context.herdrWorkspaceID == "w2")
-        #expect(context.bundleID == "dev.herdr.app")
-    }
-
-    @Test func herdrWithoutWorktreeUsesLabel() throws {
-        let json = """
-        {"result":{"type":"session_snapshot","snapshot":{"focused_workspace_id":"w1",
-          "workspaces":[{"workspace_id":"w1","label":"docs"}]}}}
-        """
-        #expect(ContextParsing.herdr(snapshotJSON: Data(json.utf8))?.label == "docs")
-    }
-
-    @Test func herdrErrorEnvelopeIsNil() {
-        let json = #"{"id":"x","error":{"code":"server_not_running","message":"no server"}}"#
-        #expect(ContextParsing.herdr(snapshotJSON: Data(json.utf8)) == nil)
-        #expect(ContextParsing.herdr(snapshotJSON: Data("garbage".utf8)) == nil)
-    }
-
     @Test func intellijWithDocument() {
         let context = ContextParsing.intellij(
             windowTitle: "merlin – CacheService.java", documentURL: URL(fileURLWithPath: "/src/merlin/CacheService.java"))

@@ -48,9 +48,6 @@ struct ContextDetector {
             var context = ContextParsing.intellij(windowTitle: window.title ?? "IntelliJ IDEA", documentURL: window.document)
             context.bundleID = id
             return context
-        case "dev.herdr.app":
-            guard let output = await Herdr.run(["api", "snapshot"]) else { return nil }
-            return ContextParsing.herdr(snapshotJSON: output)
         default:
             return nil
         }

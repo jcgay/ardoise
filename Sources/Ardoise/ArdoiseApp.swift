@@ -37,6 +37,7 @@ struct ArdoiseApp: App {
             }
             // In the menus rather than the toolbar, so the shortcuts work from every Ardoise window.
             CommandGroup(before: .windowList) { WindowCommands() }
+            TaskCommands()
         }
     }
 }

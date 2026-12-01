@@ -41,6 +41,34 @@ public enum ContextParsing {
         (url.host?.hasSuffix(".slack.com") ?? false) && url.path.hasPrefix("/archives/")
     }
 
+    /// Slack's own link to a message, which the app opens directly; the https permalink goes through
+    /// a browser tab that hands over to the app and then takes the focus back.
+    /// `teamIDs` maps a workspace host ("acme.slack.com") to its team id, which the permalink lacks.
+    public static func slackAppLink(_ url: URL, teamIDs: [String: String]) -> URL? {
+        let parts = url.pathComponents  // ["/", "archives", channel, "p1700000000123456"]
+        guard isSlackMessage(url), parts.count >= 3, let team = url.host.flatMap({ teamIDs[$0] }) else { return nil }
+        var items = [URLQueryItem(name: "team", value: team), URLQueryItem(name: "id", value: parts[2])]
+        if parts.count >= 4, parts[3].hasPrefix("p"), parts[3].count > 7 {
+            let digits = parts[3].dropFirst()
+            items.append(URLQueryItem(name: "message", value: "\(digits.dropLast(6)).\(digits.suffix(6))"))
+        }
+        var link = URLComponents()
+        link.scheme = "slack"
+        link.host = "channel"
+        link.queryItems = items
+        return link.url
+    }
+
+    /// Workspace hosts to team ids, from the Slack desktop app's `storage/root-state.json`.
+    public static func slackTeamIDs(rootState: Data) -> [String: String] {
+        struct State: Decodable {
+            struct Workspace: Decodable { let id: String; let url: URL }
+            let workspaces: [String: Workspace]
+        }
+        guard let state = try? JSONDecoder().decode(State.self, from: rootState) else { return [:] }
+        return Dictionary(state.workspaces.values.compactMap { w in w.url.host.map { ($0, w.id) } }) { first, _ in first }
+    }
+
     public static func intellij(windowTitle: String, documentURL: URL?) -> TaskContext {
         let url = documentURL.flatMap { $0.isFileURL ? URL(string: "idea://open?file=\($0.path)") : nil }
         return TaskContext(kind: .intellij, label: windowTitle, url: url, bundleID: "com.jetbrains.intellij")

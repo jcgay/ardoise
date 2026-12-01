@@ -16,7 +16,6 @@ struct TodoRow: View {
             Spacer()
             if let context = todo.context {
                 ContextChip(context: context, onTap: { ContextOpener.open(context) })
-                    .help("Ouvrir")
             }
         }
     }

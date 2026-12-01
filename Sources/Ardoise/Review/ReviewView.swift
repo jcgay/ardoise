@@ -50,7 +50,11 @@ struct ReviewView: View {
             // ⌘Z brings the task back to the front of the review.
             store.undoably(id, label, undoManager: undoManager, then: { handled.remove(id) }) { store.triage(id, triage) }
         } label: {
-            Text("\(label) (\(String(key).uppercased()))")
+            // The key is shown, not spoken: VoiceOver users get the label, everyone learns the shortcut.
+            HStack(spacing: 6) {
+                Text(label)
+                Text(String(key).uppercased()).foregroundStyle(.secondary).accessibilityHidden(true)
+            }
         }
         .keyboardShortcut(KeyEquivalent(key), modifiers: [])
     }

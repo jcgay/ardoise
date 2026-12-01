@@ -1,4 +1,5 @@
 import ArdoiseCore
+import KeyboardShortcuts
 import SwiftUI
 
 struct DayView: View {
@@ -90,9 +91,14 @@ struct DayView: View {
         .onDeleteCommand { selection.map { id in change(id, "Supprimer") { store.delete(id) } } }
         .overlay {
             if store.dayList().isEmpty {
-                ContentUnavailableView("Ardoise vide", systemImage: "square.and.pencil", description: Text("⌃⌥Espace pour noter une tâche."))
+                ContentUnavailableView("Ardoise vide", systemImage: "square.and.pencil", description: Text(captureHint))
             }
         }
+    }
+
+    private var captureHint: String {
+        guard let shortcut = KeyboardShortcuts.Name.capture.shortcut else { return "« Capturer » dans la barre des menus pour noter une tâche." }
+        return "\(shortcut) pour noter une tâche, depuis n'importe quelle app."
     }
 
     private func change(_ id: Todo.ID, _ actionName: String, _ change: () -> Void) {

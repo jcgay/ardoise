@@ -40,7 +40,7 @@ private struct MenuContent: View {
     var body: some View {
         Button("Ouvrir la journée") { open("day") }
         Button("Capturer") { AppState.capture.show() }
-            .keyboardShortcut(.space, modifiers: [.control, .option])
+            .globalKeyboardShortcut(.capture)
         Button("Faire la revue") { open("review") }
         Divider()
         SettingsLink { Text("Réglages…") }

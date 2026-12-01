@@ -38,6 +38,7 @@ struct ContextChip: View {
         .contentShape(Capsule())
         .onTapGesture { onTap?() }
         .onHover { hovering = onTap != nil && $0 }
+        .help(onTap != nil ? context.openHint : "")
         .pointerStyle(onTap != nil ? .link : nil)
         // A tap gesture alone is invisible to VoiceOver and Accessibility clients: expose the chip as one button.
         .accessibilityElement(children: .combine)
@@ -45,6 +46,21 @@ struct ContextChip: View {
         .accessibilityAction { onTap?() }
         .accessibilityActions {
             if let onRemove { Button("Retirer le contexte", action: onRemove) }
+        }
+    }
+}
+
+extension TaskContext {
+    /// Says where a click on the chip leads.
+    var openHint: String {
+        switch kind {
+        case .gmail: "Ouvrir le mail dans Gmail"
+        case .slack: "Ouvrir le message dans Slack"
+        case .intellij: "Ouvrir le fichier dans IntelliJ"
+        case .herdr: herdr?.claudeSession != nil ? "Reprendre la session Claude dans Herdr" : "Ouvrir l'espace dans Herdr"
+        case .browser: "Ouvrir la page"
+        case .finder: "Afficher dans le Finder"
+        case .app: "Revenir à l'app"
         }
     }
 }

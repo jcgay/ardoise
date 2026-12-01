@@ -10,6 +10,9 @@ app="build/Ardoise.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin_dir/Ardoise" "$app/Contents/MacOS/"
+# Not next to Ardoise as `ardoise`: the file system ignores case.
+mkdir -p "$app/Contents/Helpers"
+cp "$bin_dir/ArdoiseCLI" "$app/Contents/Helpers/ardoise"
 cp Support/Info.plist "$app/Contents/"
 cp Support/Icon/AppIcon.icns "$app/Contents/Resources/"
 # SwiftPM resource bundles (e.g. KeyboardShortcuts localizations) must sit in Resources.

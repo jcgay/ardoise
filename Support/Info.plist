@@ -28,6 +28,17 @@
     <true/>
     <key>LSUIElement</key>
     <false/>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>fr.jcgay.ardoise</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>ardoise</string>
+            </array>
+        </dict>
+    </array>
     <key>NSAppleEventsUsageDescription</key>
     <string>Ardoise lit l'onglet ou l'élément actif pour relier la tâche à son contexte.</string>
 </dict>

@@ -43,6 +43,20 @@ scripts/install.sh              # builds, copies to /Applications, restarts Ardo
 Run it again to update. Tasks are kept: they live outside the app bundle.
 Enable « Lancer au démarrage » in Ardoise's settings to start it at login.
 
+## Command line
+
+`scripts/install.sh` also links `ardoise` into `~/.local/bin`:
+
+```sh
+ardoise list                    # today's tasks: short id, [x] when done, title
+ardoise list --json             # the same, for programs
+ardoise done 0e06e69f           # mark done; any unique start of the id works
+```
+
+The command only reads `ardoise.json`. `done` asks the app to make the
+change (through an `ardoise://done?id=` URL, launching it if needed), so the
+app stays the only writer.
+
 ## One-time signing setup
 
 macOS ties the Accessibility and Automation permissions to the app's code

@@ -50,7 +50,7 @@ struct DayView: View {
         HStack {
             Label("\(store.toTriage().count) tâche\(store.toTriage().count > 1 ? "s" : "") des jours passés à trier", systemImage: "tray.full")
             Spacer()
-            Button("Trier") { openWindow(id: "review") }
+            Button("Faire la revue") { openWindow(id: "review") }
                 .buttonStyle(.borderedProminent)
         }
         .padding(10)
@@ -67,12 +67,10 @@ struct DayView: View {
                 .badge(store.laterList().count)
             Button("Historique", systemImage: "clock") { openWindow(id: "history") }
                 .help("Historique (⌘Y)")
-            // Leftovers have the banner's "Trier"; otherwise greyed out, not removed, so the toolbar does not shift.
-            if store.toTriage().isEmpty {
-                Button("Faire la revue", systemImage: "checklist") { openWindow(id: "review") }
-                    .help("Faire la revue (⌘R)")
-                    .disabled(store.reviewList(.today).isEmpty)
-            }
+            // Greyed out when there is nothing to sort, not removed, so the toolbar keeps its shape.
+            Button("Faire la revue", systemImage: "checklist") { openWindow(id: "review") }
+                .help("Faire la revue (⌘R)")
+                .disabled(!store.hasReview)
         }
     }
 

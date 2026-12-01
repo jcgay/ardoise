@@ -53,9 +53,14 @@ private struct WindowCommands: View {
         Button("Journée") { openWindow(id: "day") }.keyboardShortcut("0")
         Button("Plus tard") { openWindow(id: "later") }.keyboardShortcut("l")
         Button("Historique") { openWindow(id: "history") }.keyboardShortcut("y")
-        Button("Revue") { openWindow(id: "review") }.keyboardShortcut("r")
+        Button("Faire la revue") { openWindow(id: "review") }.keyboardShortcut("r")
         Divider()
     }
+}
+
+extension Store {
+    /// Leftovers from past days, or tasks still open today: what the review would sort.
+    var hasReview: Bool { !toTriage().isEmpty || !reviewList(.today).isEmpty }
 }
 
 /// Objects living as long as the app.
@@ -74,6 +79,7 @@ private struct MenuContent: View {
         Button("Capturer") { AppState.capture.show() }
             .globalKeyboardShortcut(.capture)
         Button("Faire la revue") { open("review") }
+            .disabled(!AppState.store.hasReview)
         Divider()
         SettingsLink { Text("Réglages…") }
         Button("Quitter") { NSApp.terminate(nil) }

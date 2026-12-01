@@ -58,7 +58,7 @@ private struct MenuBarLabel: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Image(systemName: "list.bullet.rectangle")
+        Image(nsImage: MenuBarIcon.image)
             .onReceive(NotificationCenter.default.publisher(for: .openReview)) { _ in
                 openWindow(id: "review")
                 NSApp.activate()

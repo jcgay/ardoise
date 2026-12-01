@@ -1,6 +1,7 @@
 import KeyboardShortcuts
 import ServiceManagement
 import SwiftUI
+import UserNotifications
 
 struct SettingsView: View {
     @AppStorage("reviewHour") private var reviewHour = 18
@@ -8,11 +9,12 @@ struct SettingsView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var accessibilityGranted = Accessibility.isTrusted
     @State private var automation: [(name: String, status: Automation.Status)] = []
+    @State private var notifications = UNAuthorizationStatus.notDetermined
 
     var body: some View {
         Form {
-            KeyboardShortcuts.Recorder("Capture :", name: .capture)
-            DatePicker("Revue du soir :", selection: reviewTime, displayedComponents: .hourAndMinute)
+            KeyboardShortcuts.Recorder("Capture", name: .capture)
+            DatePicker("Revue du soir", selection: reviewTime, displayedComponents: .hourAndMinute)
             Toggle("Lancer au démarrage", isOn: $launchAtLogin)
                 .onChange(of: launchAtLogin) { _, enabled in
                     do {
@@ -22,6 +24,19 @@ struct SettingsView: View {
                     }
                 }
             Section("Autorisations") {
+                LabeledContent("Notifications") {
+                    switch notifications {
+                    case .authorized, .provisional: Label("Accordées", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    case .notDetermined: Text("Demandées au lancement").foregroundStyle(.secondary)
+                    default:
+                        Button("Ouvrir les réglages") {
+                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(Bundle.main.bundleIdentifier ?? "")")!)
+                        }
+                    }
+                }
+                Text("Servent au rappel de la revue du soir.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 LabeledContent("Accessibilité") {
                     if accessibilityGranted {
                         Label("Accordée", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
@@ -60,6 +75,7 @@ struct SettingsView: View {
     }
 
     private func refreshPermissions() {
+        Task { notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
         accessibilityGranted = Accessibility.isTrusted
         automation = Automation.scriptedApps.compactMap { name, bundleID in
             NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) == nil ? nil : (name, Automation.status(of: bundleID))

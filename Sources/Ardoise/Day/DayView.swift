@@ -35,8 +35,9 @@ struct DayView: View {
             }
         }
         .onChange(of: store.saveError) { _, error in showError = error != nil }
-        .alert("Ardoise", isPresented: $showError) {
-            Button("OK") {}
+        .alert(store.saveError != nil ? "Tâches non enregistrées" : "Fichier de tâches illisible", isPresented: $showError) {
+            Button("Afficher dans le Finder") { NSWorkspace.shared.open(Store.defaultFileURL.deletingLastPathComponent()) }
+            Button("OK", role: .cancel) {}
         } message: {
             Text(store.saveError ?? store.loadError ?? "")
         }

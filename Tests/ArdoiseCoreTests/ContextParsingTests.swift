@@ -79,6 +79,12 @@ struct ContextParsingTests {
         #expect(context.url?.absoluteString == "idea://open?file=/src/merlin/CacheService.java")
     }
 
+    @Test func intellijEscapesThePath() {
+        let context = ContextParsing.intellij(
+            windowTitle: "app – Foo.cs", documentURL: URL(fileURLWithPath: "/src/C#/a&b.cs"))
+        #expect(context.url?.absoluteString == "idea://open?file=/src/C%23/a%26b.cs")
+    }
+
     @Test func intellijWithoutDocument() {
         let context = ContextParsing.intellij(windowTitle: "merlin – CacheService.java", documentURL: nil)
         #expect(context.url == nil)

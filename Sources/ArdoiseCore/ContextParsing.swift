@@ -70,7 +70,12 @@ public enum ContextParsing {
     }
 
     public static func intellij(windowTitle: String, documentURL: URL?) -> TaskContext {
-        let url = documentURL.flatMap { $0.isFileURL ? URL(string: "idea://open?file=\($0.path)") : nil }
+        let url = documentURL.flatMap { document -> URL? in
+            guard document.isFileURL else { return nil }
+            var components = URLComponents(string: "idea://open")!
+            components.queryItems = [URLQueryItem(name: "file", value: document.path)]
+            return components.url
+        }
         return TaskContext(kind: .intellij, label: windowTitle, url: url, bundleID: "com.jetbrains.intellij")
     }
 

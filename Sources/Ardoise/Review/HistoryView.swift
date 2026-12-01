@@ -37,12 +37,13 @@ struct HistoryView: View {
             }
         }
         .contextMenu(forSelectionType: Todo.ID.self) { ids in
-            if let id = ids.first { Button("Remettre dans la journée") { bringBack(id) } }
+            if let id = ids.first { Button("Pour aujourd'hui") { bringBack(id) } }
         }
         .searchable(text: $query, prompt: "Rechercher")
+        .focusedSceneValue(\.taskActions, selectedActions)
         .toolbar {
-            Button("Remettre dans la journée", systemImage: "arrow.uturn.backward") { selection.map(bringBack) }
-                .help("Remettre dans la journée, à faire")
+            Button("Pour aujourd'hui", systemImage: "sun.max") { selection.map(bringBack) }
+                .help("Remettre dans la journée, à faire (⌘T)")
                 .disabled(!selected)
         }
         .overlay {
@@ -57,7 +58,15 @@ struct HistoryView: View {
 
     private var selected: Bool { selection.map { id in days.contains { $0.1.contains { $0.id == id } } } ?? false }
 
+    private var selectedActions: TaskActions? {
+        guard let id = selection, let todo = days.flatMap(\.1).first(where: { $0.id == id }) else { return nil }
+        return TaskActions(
+            todo: todo,
+            openContext: todo.context.map { context in { ContextOpener.open(context) } },
+            pullToToday: { bringBack(id) })
+    }
+
     private func bringBack(_ id: Todo.ID) {
-        store.undoably(id, "Remettre dans la journée", undoManager: undoManager) { store.pullToToday(id) }
+        store.undoably(id, "Pour aujourd'hui", undoManager: undoManager) { store.pullToToday(id) }
     }
 }

@@ -1,7 +1,7 @@
 import ArdoiseCore
 import SwiftUI
 
-/// What the "Tâche" menu acts on: the task selected in the day or Plus tard window.
+/// What the "Tâche" menu acts on: the task selected in the day, Plus tard or history window.
 /// An action left nil does not apply to that list, and its menu item is greyed out.
 struct TaskActions {
     let todo: Todo

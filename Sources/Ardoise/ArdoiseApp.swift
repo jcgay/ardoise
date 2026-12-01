@@ -39,7 +39,7 @@ struct ArdoiseApp: App {
             CommandGroup(before: .windowList) { WindowCommands() }
             // The system item looks for a help book Ardoise does not have, and says help is unavailable.
             CommandGroup(replacing: .help) {
-                Link("Aide d'Ardoise", destination: URL(string: "https://github.com/jcgay/ardoise#utilisation")!)
+                Link("Aide d'Ardoise", destination: URL(string: "https://github.com/jcgay/ardoise#keyboard-shortcuts")!)
             }
             TaskCommands()
         }

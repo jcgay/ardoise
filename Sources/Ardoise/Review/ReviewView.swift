@@ -46,8 +46,10 @@ struct ReviewView: View {
         .onAppear {
             store.refreshToday()
             handled = []
-            mode = store.reviewMode()
-            started = pending.count
+            // Read from the store, not from the state just set.
+            let mode = store.reviewMode()
+            self.mode = mode
+            started = store.reviewList(mode).count
         }
     }
 

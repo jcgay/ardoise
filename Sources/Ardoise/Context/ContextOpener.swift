@@ -5,7 +5,12 @@ import ArdoiseCore
 @MainActor
 enum ContextOpener {
     static func open(_ context: TaskContext) {
-        if context.kind == .finder, let url = context.url {
+        if context.kind == .herdr, let location = context.herdr {
+            Task {
+                await HerdrApp.open(location, label: context.label)
+                activate(bundleID: context.bundleID)
+            }
+        } else if context.kind == .finder, let url = context.url {
             NSWorkspace.shared.activateFileViewerSelecting([url])
         } else if let url = context.url {
             NSWorkspace.shared.open(url)

@@ -108,8 +108,14 @@ public enum HerdrParsing {
         return decode(Ls.self, hcLs)?.terminals.filter { $0.state == "live" && $0.agent == "claude-code" }.map(\.address) ?? []
     }
 
+    /// Compared resolved: a space may show `~/dev/x` while hc reports the symlink's target.
     public static func spaceShowing(folder: String, ls: Data) -> String? {
-        decode(Listing.self, ls)?.spaces.first { $0.machine == nil && $0.folder == folder }?.id
+        let target = resolved(folder)
+        return decode(Listing.self, ls)?.spaces.first { $0.machine == nil && $0.folder.map(resolved) == target }?.id
+    }
+
+    private static func resolved(_ path: String) -> String {
+        URL(fileURLWithPath: path).resolvingSymlinksInPath().path
     }
 
     public static func spaceExists(_ id: String, ls: Data) -> Bool {

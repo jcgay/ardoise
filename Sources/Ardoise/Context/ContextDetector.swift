@@ -48,6 +48,8 @@ struct ContextDetector {
             var context = ContextParsing.intellij(windowTitle: window.title ?? "IntelliJ IDEA", documentURL: window.document)
             context.bundleID = id
             return context
+        case "dev.herdr.app":
+            return await HerdrApp.capture()
         default:
             return nil
         }
@@ -106,32 +108,5 @@ enum Accessibility {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
         return value as? String
-    }
-}
-
-/// The `herdr` CLI. Apps launched from Finder get a minimal PATH, so known install paths are tried.
-enum Herdr {
-    static let executable: URL? = ["/opt/homebrew/bin/herdr", "/usr/local/bin/herdr", "\(NSHomeDirectory())/.local/bin/herdr"]
-        .map(URL.init(fileURLWithPath:))
-        .first { FileManager.default.isExecutableFile(atPath: $0.path) }
-
-    /// Standard output, or nil if herdr is missing or fails.
-    static func run(_ arguments: [String]) async -> Data? {
-        guard let executable else { return nil }
-        return await withCheckedContinuation { continuation in
-            DispatchQueue.global().async {
-                let process = Process()
-                let pipe = Pipe()
-                process.executableURL = executable
-                process.arguments = arguments
-                process.standardOutput = pipe
-                process.standardError = FileHandle.nullDevice
-                do { try process.run() } catch { return continuation.resume(returning: nil) }
-                // Read while it runs: waiting first would deadlock once the output fills the pipe buffer.
-                let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                process.waitUntilExit()
-                continuation.resume(returning: process.terminationStatus == 0 ? data : nil)
-            }
-        }
     }
 }

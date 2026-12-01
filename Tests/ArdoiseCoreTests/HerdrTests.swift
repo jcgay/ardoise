@@ -146,4 +146,15 @@ struct HerdrTests {
         #expect(HerdrParsing.action(for: shellOnly, runningIn: nil, spaceExists: false, spaceShowingFolder: nil, folderExists: false)
             == .folderGone(checkout: nil))
     }
+
+    @Test func spaceShowingFolderThroughASymlink() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).resolvingSymlinksInPath()
+        let real = root.appendingPathComponent("real")
+        let link = root.appendingPathComponent("link")
+        try FileManager.default.createDirectory(at: real, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: real)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let ls = Data(#"{"spaces":[{"id":"s1","folder":"\#(link.path)","machine":null,"tabs":[]}]}"#.utf8)
+        #expect(HerdrParsing.spaceShowing(folder: real.path, ls: ls) == "s1")
+    }
 }

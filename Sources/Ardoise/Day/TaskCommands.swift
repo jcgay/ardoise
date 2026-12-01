@@ -8,6 +8,7 @@ struct TaskActions {
     let openContext: (() -> Void)?
     let moveUp: () -> Void
     let moveDown: () -> Void
+    let rename: () -> Void
     let edit: () -> Void
     let later: () -> Void
 }
@@ -32,7 +33,8 @@ struct TaskCommands: Commands {
                 Button("Monter") { actions?.moveUp() }.keyboardShortcut(.upArrow, modifiers: [.command, .option])
                 Button("Descendre") { actions?.moveDown() }.keyboardShortcut(.downArrow, modifiers: [.command, .option])
                 Divider()
-                Button("Modifier…") { actions?.edit() }
+                Button("Renommer") { actions?.rename() }
+                Button("Modifier le contexte…") { actions?.edit() }
                 Button("Plus tard") { actions?.later() }
             }
             .disabled(actions == nil)

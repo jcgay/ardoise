@@ -8,6 +8,7 @@ struct DayView: View {
     @Environment(\.undoManager) private var undoManager
     @State private var selection: Todo.ID?
     @State private var editing: Todo?
+    @State private var renaming: Todo.ID?
     @State private var showError = false
     /// Last day the review was opened automatically, so it is offered once, not on every window open.
     @AppStorage("reviewOfferedDay") private var reviewOfferedDay = ""
@@ -24,8 +25,8 @@ struct DayView: View {
         .navigationSubtitle(progress)
         .toolbar { toolbar }
         .frame(minWidth: 420, minHeight: 300)
-        // Not behind the edit sheet: ⌘Return there must not tick the task.
-        .focusedSceneValue(\.taskActions, editing == nil ? selectedActions : nil)
+        // Not behind the edit sheet or while renaming: ⌘Return there must not tick the task.
+        .focusedSceneValue(\.taskActions, editing == nil && renaming == nil ? selectedActions : nil)
         .sheet(item: $editing) { EditTodoView(todo: $0, store: store) }
         .onAppear {
             store.refreshToday()
@@ -86,27 +87,29 @@ struct DayView: View {
     private var list: some View {
         List(selection: $selection) {
             ForEach(store.dayList()) { todo in
-                TodoRow(todo: todo, store: store).tag(todo.id)
+                TodoRow(todo: todo, store: store, renaming: renaming == todo.id) { rename(todo.id, to: $0) }
+                    .tag(todo.id)
             }
             .onMove { store.move(fromOffsets: $0, toOffset: $1) }
         }
-        // Double-click (or Return) on a row edits it.
+        // Double-click (or Return) on a row renames it in place.
         .contextMenu(forSelectionType: Todo.ID.self) { ids in
             if let id = ids.first, let actions = actions(for: id) {
                 Button(actions.todo.status == .done ? "Marquer comme à faire" : "Marquer comme faite", action: actions.toggleDone)
                 if let openContext = actions.openContext { Button("Ouvrir le contexte", action: openContext) }
                 Divider()
-                Button("Modifier…", action: actions.edit)
+                Button("Renommer", action: actions.rename)
+                Button("Modifier le contexte…", action: actions.edit)
                 Button("Plus tard", action: actions.later)
                 Divider()
                 Button("Supprimer", role: .destructive) { change(id, "Supprimer") { store.delete(id) } }
             }
         } primaryAction: { ids in
-            editing = store.todos.first { $0.id == ids.first }
+            renaming = ids.first
         }
         // Space ticks the selected task, like a checkbox that has focus.
         .onKeyPress(.space) {
-            guard let selection else { return .ignored }
+            guard let selection, renaming == nil else { return .ignored }
             store.toggleDone(selection)
             return .handled
         }
@@ -127,6 +130,14 @@ struct DayView: View {
         store.undoably(id, actionName, undoManager: undoManager, change)
     }
 
+    private func rename(_ id: Todo.ID, to title: String?) {
+        // Return then the field's loss of focus both report: only the first one counts.
+        guard renaming == id else { return }
+        renaming = nil
+        guard let title, let todo = store.dayList().first(where: { $0.id == id }), title != todo.title else { return }
+        change(id, "Renommer") { store.update(id, title: title, context: todo.context) }
+    }
+
     private var selectedActions: TaskActions? {
         selection.flatMap(actions(for:))
     }
@@ -139,6 +150,7 @@ struct DayView: View {
             openContext: todo.context.map { context in { ContextOpener.open(context) } },
             moveUp: { store.moveUp(id) },
             moveDown: { store.moveDown(id) },
+            rename: { renaming = id },
             edit: { editing = todo },
             later: { change(id, "Plus tard") { store.triage(id, .later) } })
     }

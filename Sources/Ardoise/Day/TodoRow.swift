@@ -7,7 +7,7 @@ struct TodoRow: View {
 
     var body: some View {
         HStack {
-            Toggle("", isOn: Binding(get: { todo.status == .done }, set: { _ in store.toggleDone(todo.id) }))
+            Toggle(todo.title, isOn: Binding(get: { todo.status == .done }, set: { _ in store.toggleDone(todo.id) }))
                 .toggleStyle(.checkbox)
                 .labelsHidden()
             Text(todo.title)

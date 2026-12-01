@@ -15,6 +15,7 @@ struct HistoryView: View {
                             HStack {
                                 Image(systemName: todo.status == .done ? "checkmark" : "xmark")
                                     .foregroundStyle(todo.status == .done ? .green : .secondary)
+                                    .accessibilityLabel(todo.status == .done ? "Faite" : "Abandonnée")
                                 Text(todo.title).foregroundStyle(todo.status == .done ? .primary : .secondary)
                                 Spacer()
                                 if let context = todo.context {

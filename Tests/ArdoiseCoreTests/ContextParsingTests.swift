@@ -30,21 +30,32 @@ struct ContextParsingTests {
 
     @Test func slackLinkFreshIsUsed() {
         let link = "https://example.slack.com/archives/C0123/p1700000000123456"
-        let context = ContextParsing.slack(clipboard: link, changedAt: now.addingTimeInterval(-30), now: now)
-        #expect(context?.kind == .slack)
-        #expect(context?.label == "Slack")
-        #expect(context?.url?.absoluteString == link)
+        let context = ContextParsing.slack(windowTitle: nil, clipboard: link, changedAt: now.addingTimeInterval(-30), now: now)
+        #expect(context.kind == .slack)
+        #expect(context.label == "Slack")
+        #expect(context.url?.absoluteString == link)
     }
 
     @Test func slackLinkStaleIsIgnored() {
         let link = "https://example.slack.com/archives/C0123/p1700000000123456"
-        #expect(ContextParsing.slack(clipboard: link, changedAt: now.addingTimeInterval(-61), now: now) == nil)
-        #expect(ContextParsing.slack(clipboard: link, changedAt: nil, now: now) == nil)
+        #expect(ContextParsing.slack(windowTitle: nil, clipboard: link, changedAt: now.addingTimeInterval(-61), now: now).url == nil)
+        #expect(ContextParsing.slack(windowTitle: nil, clipboard: link, changedAt: nil, now: now).url == nil)
     }
 
     @Test func nonSlackClipboardIsIgnored() {
-        #expect(ContextParsing.slack(clipboard: "hello", changedAt: now, now: now) == nil)
-        #expect(ContextParsing.slack(clipboard: "https://evil.com/slack.com/archives/x", changedAt: now, now: now) == nil)
+        #expect(ContextParsing.slack(windowTitle: nil, clipboard: "hello", changedAt: now, now: now).url == nil)
+        #expect(ContextParsing.slack(windowTitle: nil, clipboard: "https://evil.com/slack.com/archives/x", changedAt: now, now: now).url == nil)
+    }
+
+    @Test func slackConversationFromWindowTitle() {
+        func label(_ title: String?) -> String {
+            ContextParsing.slack(windowTitle: title, clipboard: nil, changedAt: nil, now: now).label
+        }
+        #expect(label("Viviane Chastagner (DM) - Vidal - 32 new items - Slack") == "Viviane Chastagner")
+        #expect(label("deploy (Channel) - Vidal - Slack") == "#deploy")
+        #expect(label("Threads - Vidal - Slack") == "Threads")
+        #expect(label("Slack") == "Slack")
+        #expect(label(nil) == "Slack")
     }
 
     @Test func intellijWithDocument() {

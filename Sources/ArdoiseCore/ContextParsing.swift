@@ -19,10 +19,22 @@ public enum ContextParsing {
         return parts.dropLast(2).joined(separator: " - ")
     }
 
-    public static func slack(clipboard: String?, changedAt: Date?, now: Date) -> TaskContext? {
-        guard let changedAt, now.timeIntervalSince(changedAt) <= slackClipboardMaxAge,
-              let url = clipboard.flatMap(httpURL), isSlackMessage(url) else { return nil }
-        return TaskContext(kind: .slack, label: "Slack", url: url, bundleID: "com.tinyspeck.slackmacgap")
+    /// The conversation comes from the window title; the message link only from a fresh clipboard,
+    /// as Slack exposes no URL otherwise.
+    public static func slack(windowTitle: String?, clipboard: String?, changedAt: Date?, now: Date) -> TaskContext {
+        let fresh = changedAt.map { now.timeIntervalSince($0) <= slackClipboardMaxAge } ?? false
+        let url = fresh ? clipboard.flatMap(httpURL).flatMap { isSlackMessage($0) ? $0 : nil } : nil
+        return TaskContext(kind: .slack, label: windowTitle.flatMap(slackConversation) ?? "Slack",
+                           url: url, bundleID: "com.tinyspeck.slackmacgap")
+    }
+
+    /// Slack titles read "Name (DM) - Workspace - [3 new items -] Slack" or "name (Channel) - …".
+    private static func slackConversation(_ title: String) -> String? {
+        let parts = title.components(separatedBy: " - ")
+        guard parts.count >= 3, parts.last == "Slack", var name = parts.first, !name.isEmpty else { return nil }
+        if name.hasSuffix(" (Channel)") { return "#" + name.dropLast(" (Channel)".count) }
+        if name.hasSuffix(")"), let open = name.range(of: " (", options: .backwards) { name = String(name[..<open.lowerBound]) }
+        return name
     }
 
     private static func isSlackMessage(_ url: URL) -> Bool {

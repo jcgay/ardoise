@@ -8,6 +8,11 @@ struct DayTests {
         #expect(Day.current(now: at(2026, 12, 2, 4, 0), calendar: paris) == Day("2026-12-02"))
     }
 
+    @Test func dayStartsAtFourAMOnDaylightSavingNights() {
+        #expect(Day.current(now: at(2027, 3, 28, 4, 30), calendar: paris) == Day("2027-03-28"))
+        #expect(Day.current(now: at(2027, 10, 31, 3, 30), calendar: paris) == Day("2027-10-30"))
+    }
+
     @Test func fridayTomorrowIsMonday() {
         #expect(Day("2026-12-04")!.nextWorkingDay(calendar: paris) == Day("2026-12-07"))
         #expect(Day("2026-12-07")!.nextWorkingDay(calendar: paris) == Day("2026-12-08"))

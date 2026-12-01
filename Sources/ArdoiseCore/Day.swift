@@ -25,7 +25,9 @@ public struct Day: Codable, Hashable, Comparable, Sendable, CustomStringConverti
 
     /// The day `now` belongs to, given the 4 AM rollover.
     public static func current(now: Date, calendar: Calendar = .current) -> Day {
-        Day(date: now.addingTimeInterval(-Double(rolloverHour) * 3600), calendar: calendar)
+        // The wall-clock hour, not now minus 4 hours: a daylight saving night lasts 3 or 5 hours.
+        let day = Day(date: now, calendar: calendar)
+        return calendar.component(.hour, from: now) < rolloverHour ? day.adding(days: -1, calendar: calendar) : day
     }
 
     /// Midnight at the start of this day.

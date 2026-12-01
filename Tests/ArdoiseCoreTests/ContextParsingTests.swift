@@ -58,6 +58,19 @@ struct ContextParsingTests {
         #expect(label(nil) == "Slack")
     }
 
+    @Test func slackPermalinkBecomesAppLink() {
+        let rootState = Data(#"{"workspaces":{"T01":{"id":"T01","domain":"acme","url":"https://acme.slack.com/"}},"other":1}"#.utf8)
+        let teamIDs = ContextParsing.slackTeamIDs(rootState: rootState)
+        #expect(teamIDs == ["acme.slack.com": "T01"])
+        let message = URL(string: "https://acme.slack.com/archives/D3B/p1796134131415049")!
+        #expect(ContextParsing.slackAppLink(message, teamIDs: teamIDs)?.absoluteString
+                == "slack://channel?team=T01&id=D3B&message=1796134131.415049")
+        let channel = URL(string: "https://acme.slack.com/archives/C9")!
+        #expect(ContextParsing.slackAppLink(channel, teamIDs: teamIDs)?.absoluteString == "slack://channel?team=T01&id=C9")
+        #expect(ContextParsing.slackAppLink(URL(string: "https://other.slack.com/archives/C9")!, teamIDs: teamIDs) == nil)
+        #expect(ContextParsing.slackTeamIDs(rootState: Data("nope".utf8)).isEmpty)
+    }
+
     @Test func intellijWithDocument() {
         let context = ContextParsing.intellij(
             windowTitle: "merlin – CacheService.java", documentURL: URL(fileURLWithPath: "/src/merlin/CacheService.java"))

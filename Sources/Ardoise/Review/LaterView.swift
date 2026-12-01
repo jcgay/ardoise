@@ -60,7 +60,8 @@ struct LaterView: View {
         return TaskActions(
             todo: todo,
             openContext: todo.context.map { context in { ContextOpener.open(context) } },
-            pullToToday: { pullToToday(id) })
+            pullToToday: { pullToToday(id) },
+            drop: { drop(id) })
     }
 
     private func pullToToday(_ id: Todo.ID) {

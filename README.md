@@ -18,7 +18,8 @@ Design: `docs/superpowers/specs/2026-12-01-ardoise-design.md`.
 | Open the context (Gmail, Slack, IntelliJ, Herdr…) | ⌘O |
 | Rename | ⏎ or double-click |
 | Move up / down | ⌥⌘↑ / ⌥⌘↓ |
-| Delete (day), drop (Plus tard) | ⌫ |
+| Drop (kept in Historique) | ⌫ |
+| Delete a mistaken capture | ⌘⌫ |
 | Back to today (Plus tard, Historique) | ⌘T |
 | Review: done, next day, later, drop | F, D, P, A |
 | Undo the last change | ⌘Z |

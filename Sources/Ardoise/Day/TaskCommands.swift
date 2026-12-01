@@ -13,6 +13,8 @@ struct TaskActions {
     var rename: (() -> Void)?
     var edit: (() -> Void)?
     var later: (() -> Void)?
+    var drop: (() -> Void)?
+    var delete: (() -> Void)?
 }
 
 extension FocusedValues {
@@ -36,6 +38,10 @@ struct TaskCommands: Commands {
             item("Renommer", \.rename)
             item("Modifier le contexte…", \.edit)
             item("Plus tard", \.later)
+            Divider()
+            // ⌫ itself is the list's delete command: as a menu key it would swallow backspace in text fields.
+            item("Abandonner", \.drop)
+            item("Supprimer", \.delete).keyboardShortcut(.delete, modifiers: .command)
         }
     }
 

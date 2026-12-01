@@ -109,7 +109,8 @@ struct DayView: View {
                 Button("Modifier le contexte…") { actions.edit?() }
                 Button("Plus tard") { actions.later?() }
                 Divider()
-                Button("Supprimer", role: .destructive) { change(id, "Supprimer") { store.delete(id) } }
+                Button("Abandonner") { actions.drop?() }
+                Button("Supprimer", role: .destructive) { actions.delete?() }
             }
         } primaryAction: { ids in
             renaming = ids.first
@@ -120,7 +121,8 @@ struct DayView: View {
             toggleDone(selection)
             return .handled
         }
-        .onDeleteCommand { selection.map { id in change(id, "Supprimer") { store.delete(id) } } }
+        // ⌫ drops, as in Plus tard: the task stays in history. Supprimer (⌘⌫) is for a mistaken capture.
+        .onDeleteCommand { selection.flatMap(actions(for:))?.drop?() }
         .overlay {
             if store.dayList().isEmpty {
                 ContentUnavailableView("Ardoise vide", systemImage: "square.and.pencil", description: Text(captureHint))
@@ -166,6 +168,8 @@ struct DayView: View {
             moveDown: { change(id, "Descendre") { store.moveDown(id) } },
             rename: { renaming = id },
             edit: { editing = todo },
-            later: { change(id, "Plus tard") { store.triage(id, .later) } })
+            later: { change(id, "Plus tard") { store.triage(id, .later) } },
+            drop: { change(id, "Abandonner") { store.triage(id, .drop) } },
+            delete: { change(id, "Supprimer") { store.delete(id) } })
     }
 }

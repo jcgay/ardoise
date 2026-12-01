@@ -15,11 +15,16 @@ enum ReviewReminder {
 
     static func reschedule(store: Store) {
         let defaults = UserDefaults.standard
+        let open = store.reviewList(.today).count
         let date = nextReviewReminder(
             now: Date(),
             hour: defaults.object(forKey: "reviewHour") as? Int ?? 18,
             minute: defaults.object(forKey: "reviewMinute") as? Int ?? 0,
-            openToday: !store.reviewList(.today).isEmpty)
+            openToday: open > 0)
+        // Today's count is known; a later working day's tasks are not.
+        let body = Calendar.current.isDateInToday(date) && open > 0
+            ? "\(open) tâche\(open > 1 ? "s" : "") encore ouverte\(open > 1 ? "s" : "") : c'est l'heure de la revue"
+            : "C'est l'heure de la revue"
         Task {
             let center = UNUserNotificationCenter.current()
             guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
@@ -28,7 +33,7 @@ enum ReviewReminder {
             center.removePendingNotificationRequests(withIdentifiers: pending.filter { $0.hasPrefix(identifierPrefix) })
             let content = UNMutableNotificationContent()
             content.title = "Ardoise"
-            content.body = "C'est l'heure de la revue"
+            content.body = body
             let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
             let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
             try? await center.add(UNNotificationRequest(identifier: "\(identifierPrefix)next", content: content, trigger: trigger))

@@ -95,12 +95,12 @@ struct DayView: View {
         // Double-click (or Return) on a row renames it in place.
         .contextMenu(forSelectionType: Todo.ID.self) { ids in
             if let id = ids.first, let actions = actions(for: id) {
-                Button(actions.todo.status == .done ? "Marquer comme à faire" : "Marquer comme faite", action: actions.toggleDone)
+                Button(actions.todo.status == .done ? "Marquer comme à faire" : "Marquer comme faite") { actions.toggleDone?() }
                 if let openContext = actions.openContext { Button("Ouvrir le contexte", action: openContext) }
                 Divider()
-                Button("Renommer", action: actions.rename)
-                Button("Modifier le contexte…", action: actions.edit)
-                Button("Plus tard", action: actions.later)
+                Button("Renommer") { actions.rename?() }
+                Button("Modifier le contexte…") { actions.edit?() }
+                Button("Plus tard") { actions.later?() }
                 Divider()
                 Button("Supprimer", role: .destructive) { change(id, "Supprimer") { store.delete(id) } }
             }

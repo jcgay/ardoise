@@ -32,6 +32,7 @@ struct LaterView: View {
             }
         }
         .onDeleteCommand { selection.map(drop) }
+        .focusedSceneValue(\.taskActions, selectedActions)
         .overlay {
             if store.laterList().isEmpty {
                 ContentUnavailableView("Rien pour plus tard", systemImage: "tray", description: Text("Les tâches mises de côté attendent ici, jusqu'au jour où elles reviennent dans la journée."))
@@ -41,7 +42,7 @@ struct LaterView: View {
             ToolbarItemGroup {
                 Group {
                     Button("Pour aujourd'hui", systemImage: "sun.max") { selection.map(pullToToday) }
-                        .help("Remettre dans la journée")
+                        .help("Remettre dans la journée (⌘T)")
                     Button("Abandonner", systemImage: "minus.circle") { selection.map(drop) }
                         .help("Abandonner (⌫)")
                 }
@@ -52,6 +53,14 @@ struct LaterView: View {
     }
 
     private var selected: Bool { selection.map { id in store.laterList().contains { $0.id == id } } ?? false }
+
+    private var selectedActions: TaskActions? {
+        guard let id = selection, let todo = store.laterList().first(where: { $0.id == id }) else { return nil }
+        return TaskActions(
+            todo: todo,
+            openContext: todo.context.map { context in { ContextOpener.open(context) } },
+            pullToToday: { pullToToday(id) })
+    }
 
     private func pullToToday(_ id: Todo.ID) {
         store.undoably(id, "Pour aujourd'hui", undoManager: undoManager) { store.pullToToday(id) }

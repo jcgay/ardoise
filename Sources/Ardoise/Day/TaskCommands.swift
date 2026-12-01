@@ -1,43 +1,46 @@
 import ArdoiseCore
 import SwiftUI
 
-/// What the "Tâche" menu acts on: the task selected in the day window.
+/// What the "Tâche" menu acts on: the task selected in the day or Plus tard window.
+/// An action left nil does not apply to that list, and its menu item is greyed out.
 struct TaskActions {
     let todo: Todo
-    let toggleDone: () -> Void
-    let openContext: (() -> Void)?
-    let moveUp: () -> Void
-    let moveDown: () -> Void
-    let rename: () -> Void
-    let edit: () -> Void
-    let later: () -> Void
+    var toggleDone: (() -> Void)?
+    var openContext: (() -> Void)?
+    var pullToToday: (() -> Void)?
+    var moveUp: (() -> Void)?
+    var moveDown: (() -> Void)?
+    var rename: (() -> Void)?
+    var edit: (() -> Void)?
+    var later: (() -> Void)?
 }
 
 extension FocusedValues {
     @Entry var taskActions: TaskActions?
 }
 
-/// Menu commands on the selected task, so every action on the day list has a key and a visible name.
+/// Menu commands on the selected task, so every action on a task list has a key and a visible name.
 struct TaskCommands: Commands {
     @FocusedValue(\.taskActions) private var actions
 
     var body: some Commands {
         CommandMenu("Tâche") {
-            Group {
-                Button(actions?.todo.status == .done ? "Marquer comme à faire" : "Marquer comme faite") { actions?.toggleDone() }
-                    .keyboardShortcut(.return, modifiers: .command)
-                Button("Ouvrir le contexte") { actions?.openContext?() }
-                    .keyboardShortcut("o")
-                    .disabled(actions?.openContext == nil)
-                Divider()
-                Button("Monter") { actions?.moveUp() }.keyboardShortcut(.upArrow, modifiers: [.command, .option])
-                Button("Descendre") { actions?.moveDown() }.keyboardShortcut(.downArrow, modifiers: [.command, .option])
-                Divider()
-                Button("Renommer") { actions?.rename() }
-                Button("Modifier le contexte…") { actions?.edit() }
-                Button("Plus tard") { actions?.later() }
-            }
-            .disabled(actions == nil)
+            item(actions?.todo.status == .done ? "Marquer comme à faire" : "Marquer comme faite", \.toggleDone)
+                .keyboardShortcut(.return, modifiers: .command)
+            item("Ouvrir le contexte", \.openContext).keyboardShortcut("o")
+            item("Pour aujourd'hui", \.pullToToday).keyboardShortcut("t")
+            Divider()
+            item("Monter", \.moveUp).keyboardShortcut(.upArrow, modifiers: [.command, .option])
+            item("Descendre", \.moveDown).keyboardShortcut(.downArrow, modifiers: [.command, .option])
+            Divider()
+            item("Renommer", \.rename)
+            item("Modifier le contexte…", \.edit)
+            item("Plus tard", \.later)
         }
+    }
+
+    private func item(_ title: String, _ action: KeyPath<TaskActions, (() -> Void)?>) -> some View {
+        let run = actions?[keyPath: action]
+        return Button(title) { run?() }.disabled(run == nil)
     }
 }

@@ -35,11 +35,14 @@ struct CaptureView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField("Nouvelle tâche…", text: $model.title)
-                .textFieldStyle(.plain)
-                .font(.title2)
-                .focused($titleFocused)
-                .onSubmit(onSubmit)
+            HStack(alignment: .firstTextBaseline) {
+                TextField("Nouvelle tâche…", text: $model.title)
+                    .textFieldStyle(.plain)
+                    .font(.title2)
+                    .focused($titleFocused)
+                    .onSubmit(onSubmit)
+                Text("⏎ ajouter · ⎋ annuler").font(.caption).foregroundStyle(.tertiary).fixedSize().accessibilityHidden(true)
+            }
             contextRow
         }
         .padding(14)
@@ -73,6 +76,7 @@ struct CaptureView: View {
                 Button("Remplacer") { model.editingLink = true }
                     .buttonStyle(.link)
                     .font(.caption)
+                    .fixedSize()
             }
         } else if model.detecting {
             Text("Détection…").font(.caption).foregroundStyle(.secondary)

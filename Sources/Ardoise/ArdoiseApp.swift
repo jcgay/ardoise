@@ -1,6 +1,7 @@
 import ArdoiseCore
 import KeyboardShortcuts
 import SwiftUI
+import UserNotifications
 
 @main
 struct ArdoiseApp: App {
@@ -14,6 +15,14 @@ struct ArdoiseApp: App {
             ReviewView(store: AppState.store)
         }
         .windowResizability(.contentSize)
+        MenuBarExtra {
+            MenuContent()
+        } label: {
+            MenuBarLabel()
+        }
+        Settings {
+            SettingsView()
+        }
     }
 }
 
@@ -22,20 +31,60 @@ struct ArdoiseApp: App {
 enum AppState {
     static let store = Store(fileURL: Store.defaultFileURL)
     static let clipboard = ClipboardWatcher()
+    static let capture = CaptureController(store: store, detector: ContextDetector(clipboard: clipboard))
+}
+
+private struct MenuContent: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Ouvrir la journée") { open("day") }
+        Button("Capturer") { AppState.capture.show() }
+            .keyboardShortcut(.space, modifiers: [.control, .option])
+        Button("Faire la revue") { open("review") }
+        Divider()
+        SettingsLink { Text("Réglages…") }
+        Button("Quitter") { NSApp.terminate(nil) }
+    }
+
+    private func open(_ id: String) {
+        openWindow(id: id)
+        NSApp.activate()
+    }
+}
+
+/// The menu bar icon is always alive, so it relays requests to open the review (from the notification).
+private struct MenuBarLabel: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Image(systemName: "list.bullet.rectangle")
+            .onReceive(NotificationCenter.default.publisher(for: .openReview)) { _ in
+                openWindow(id: "review")
+                NSApp.activate()
+            }
+    }
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var capture: CaptureController?
-
+final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppState.clipboard.start()
-        let capture = CaptureController(store: AppState.store, detector: ContextDetector(clipboard: AppState.clipboard))
-        self.capture = capture
-        KeyboardShortcuts.onKeyUp(for: .capture) { capture.show() }
+        KeyboardShortcuts.onKeyUp(for: .capture) { AppState.capture.show() }
         // The day switches at 04:00: a Mac that slept overnight must not keep showing yesterday.
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { AppState.store.refreshToday() }
         }
+        UNUserNotificationCenter.current().delegate = self
+        let defaults = UserDefaults.standard
+        ReviewReminder.schedule(
+            hour: defaults.object(forKey: "reviewHour") as? Int ?? 18,
+            minute: defaults.object(forKey: "reviewMinute") as? Int ?? 0)
+    }
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
+    ) async {
+        await MainActor.run { NotificationCenter.default.post(name: .openReview, object: nil) }
     }
 }

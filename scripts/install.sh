@@ -14,5 +14,7 @@ rm -rf "$target"
 ditto build/Ardoise.app "$target"
 # Refresh Launch Services so Finder, Spotlight and the Dock pick up the new icon and Info.plist.
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$target"
+mkdir -p "$HOME/.local/bin"
+ln -sf "$target/Contents/Helpers/ardoise" "$HOME/.local/bin/ardoise"
 open "$target"
 echo "Installed $target"

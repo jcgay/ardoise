@@ -144,6 +144,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().delegate = self
     }
 
+    /// `ardoise done` asks for its change here, so the app stays the only writer of the tasks file.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for id in urls.compactMap(ArdoiseURL.doneID(from:)) {
+            AppState.store.markDone(id)
+        }
+    }
+
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
     ) async {

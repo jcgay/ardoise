@@ -112,4 +112,38 @@ struct HerdrTests {
         #expect(HerdrParsing.claudeSession(under: 20, sessions: sessions, parentOf: { parents[$0] }) == "child")
         #expect(HerdrParsing.claudeSession(under: 30, sessions: sessions, parentOf: { parents[$0] }) == nil)
     }
+
+    let withSession = HerdrLocation(space: "s1", terminal: "t2", folder: "/wt/api/feat", checkout: "/src/api", claudeSession: "abc")
+    let shellOnly = HerdrLocation(space: "s1", terminal: "t1", folder: "/src/api")
+
+    @Test func runningSessionIsFocused() {
+        let action = HerdrParsing.action(for: withSession, runningIn: "t7", spaceExists: false, spaceShowingFolder: nil, folderExists: false)
+        #expect(action == .focus(terminal: "t7"))
+    }
+
+    @Test func stoppedSessionResumesInTheSpaceShowingItsFolder() {
+        #expect(HerdrParsing.action(for: withSession, runningIn: nil, spaceExists: true, spaceShowingFolder: "s4", folderExists: true)
+            == .resume(space: "s4", folder: "/wt/api/feat", session: "abc"))
+        #expect(HerdrParsing.action(for: withSession, runningIn: nil, spaceExists: true, spaceShowingFolder: nil, folderExists: true)
+            == .resume(space: nil, folder: "/wt/api/feat", session: "abc"))
+    }
+
+    @Test func deletedFolderFallsBackToTheCheckout() {
+        #expect(HerdrParsing.action(for: withSession, runningIn: nil, spaceExists: true, spaceShowingFolder: nil, folderExists: false)
+            == .folderGone(checkout: "/src/api"))
+    }
+
+    @Test func shellOnlySelectsItsSpaceOrReopensTheFolder() {
+        #expect(HerdrParsing.action(for: shellOnly, runningIn: nil, spaceExists: true, spaceShowingFolder: nil, folderExists: true)
+            == .select(space: "s1"))
+        #expect(HerdrParsing.action(for: shellOnly, runningIn: nil, spaceExists: false, spaceShowingFolder: nil, folderExists: true)
+            == .newSpace(folder: "/src/api"))
+    }
+
+    @Test func shellOnlyWithDeletedFolderStillSelectsItsSpace() {
+        #expect(HerdrParsing.action(for: shellOnly, runningIn: nil, spaceExists: true, spaceShowingFolder: nil, folderExists: false)
+            == .select(space: "s1"))
+        #expect(HerdrParsing.action(for: shellOnly, runningIn: nil, spaceExists: false, spaceShowingFolder: nil, folderExists: false)
+            == .folderGone(checkout: nil))
+    }
 }

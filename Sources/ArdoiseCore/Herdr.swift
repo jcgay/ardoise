@@ -116,6 +116,19 @@ public enum HerdrParsing {
         decode(Listing.self, ls)?.spaces.contains { $0.id == id } ?? false
     }
 
+    /// `runningIn`: the live terminal running the location's Claude session, if any.
+    public static func action(for location: HerdrLocation, runningIn: String?, spaceExists: Bool,
+                              spaceShowingFolder: String?, folderExists: Bool) -> HerdrAction {
+        if let runningIn { return .focus(terminal: runningIn) }
+        if location.claudeSession == nil, spaceExists { return .select(space: location.space) }
+        // wt-prune deletes merged worktrees: a session cannot be resumed outside its folder.
+        guard folderExists else { return .folderGone(checkout: location.checkout) }
+        if let session = location.claudeSession {
+            return .resume(space: spaceShowingFolder, folder: location.folder, session: session)
+        }
+        return .newSpace(folder: location.folder)
+    }
+
     /// The terminal title (Claude sets it to the conversation's topic), else the space name, then the folder.
     public static func label(title: String?, spaceName: String?, folder: String) -> String {
         let leaf = URL(fileURLWithPath: folder).lastPathComponent

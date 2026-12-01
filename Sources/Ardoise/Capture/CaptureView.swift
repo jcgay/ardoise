@@ -12,6 +12,8 @@ final class CaptureModel {
     var linkText = ""
     /// The pasted text is not a link: the field stays open to fix it.
     var linkRejected = false
+    /// The last task was added but could not be written to disk.
+    var saveError: String?
     /// Bumped on each opening so the view moves keyboard focus back to the title field.
     var focusRequest = 0
 
@@ -24,6 +26,7 @@ final class CaptureModel {
         editingLink = false
         linkText = ""
         linkRejected = false
+        saveError = nil
     }
 }
 
@@ -44,11 +47,24 @@ struct CaptureView: View {
                 Text("⏎ ajouter · ⎋ annuler").font(.caption).foregroundStyle(.tertiary).fixedSize().accessibilityHidden(true)
             }
             contextRow
+            if let error = model.saveError {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(14)
         .frame(width: 520, alignment: .leading)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-        .onExitCommand(perform: onCancel)
+        // Escape first leaves the link field, keeping the typed title; a second one cancels.
+        .onExitCommand {
+            guard model.editingLink else { return onCancel() }
+            model.editingLink = false
+            model.linkText = ""
+            model.linkRejected = false
+            titleFocused = true
+        }
         .onChange(of: model.focusRequest, initial: true) {
             // Deferred: focus set before the panel is key is ignored.
             DispatchQueue.main.async { titleFocused = true }

@@ -42,6 +42,8 @@ final class CaptureController: NSObject, NSWindowDelegate {
     private var detection: Task<Void, Never>?
     /// The panel lost focus before Enter or Esc.
     private var interrupted = false
+    /// Submitted before detection finished: it gets the context when detection lands.
+    private var awaitingContext: Todo.ID?
 
     init(store: Store, detector: ContextDetector) {
         self.store = store
@@ -53,8 +55,10 @@ final class CaptureController: NSObject, NSWindowDelegate {
         let frontmost = NSWorkspace.shared.frontmostApplication
         model.reset(keepingTitle: interrupted)
         interrupted = false
+        // shortcut: a capture reopened before the previous detection lands keeps no context; queue them if it happens.
+        awaitingContext = nil
         detection?.cancel()
-        detection = Task { [model, detector] in
+        detection = Task { [model, detector, store] in
             let context = if let frontmost, frontmost.bundleIdentifier != Bundle.main.bundleIdentifier {
                 await detector.detect(frontmost: frontmost)
             } else {
@@ -64,6 +68,8 @@ final class CaptureController: NSObject, NSWindowDelegate {
             // The user may already have edited or removed the chip.
             if model.detecting { model.context = context }
             model.detecting = false
+            if let id = self.awaitingContext, let context { store.attachDetected(context, to: id) }
+            self.awaitingContext = nil
         }
 
         panel.setContentSize(panel.contentView!.fittingSize)
@@ -83,12 +89,20 @@ final class CaptureController: NSObject, NSWindowDelegate {
         // The app may have run past 04:00 without sleeping.
         store.refreshToday()
         let (title, context) = ContextParsing.linkInTitle(model.title, context: model.context)
-        store.add(title: title, context: context)
+        let todo = store.add(title: title, context: context)
+        // The task is in memory but not on disk: say so here, where the user just typed it.
+        if todo != nil, let error = store.saveError {
+            model.title = ""
+            model.saveError = error
+            return panel.setContentSize(panel.contentView!.fittingSize)
+        }
+        // A quick Return must not cost the context: detection keeps running and fills it in.
+        if let todo, context == nil, model.detecting { awaitingContext = todo.id }
         close()
     }
 
     private func close() {
-        detection?.cancel()
+        if awaitingContext == nil { detection?.cancel() }
         panel.orderOut(nil)
     }
 

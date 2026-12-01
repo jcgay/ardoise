@@ -107,6 +107,12 @@ public final class Store {
         }
     }
 
+    /// Gives a task the context detected after it was captured, unless it got one in the meantime.
+    public func attachDetected(_ context: TaskContext, to id: UUID) {
+        guard todos.first(where: { $0.id == id })?.context == nil else { return }
+        modify(id) { $0.context = context }
+    }
+
     /// Reorders today's list, with the offsets of `dayList()` (SwiftUI `onMove` semantics).
     public func move(fromOffsets source: IndexSet, toOffset destination: Int) {
         var ids = dayList().map(\.id)

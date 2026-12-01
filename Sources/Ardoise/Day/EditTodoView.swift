@@ -3,16 +3,17 @@ import SwiftUI
 
 struct EditTodoView: View {
     let todo: Todo
-    let store: Store
+    /// Saves the new context; the day view puts it behind its window's undo.
+    let onSave: (TaskContext?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var context: TaskContext?
     @State private var link = ""
     /// Checked on Return, not while typing: a half-pasted link is not an error yet.
     @State private var linkRejected = false
 
-    init(todo: Todo, store: Store) {
+    init(todo: Todo, onSave: @escaping (TaskContext?) -> Void) {
         self.todo = todo
-        self.store = store
+        self.onSave = onSave
         _context = State(initialValue: todo.context)
     }
 
@@ -47,7 +48,7 @@ struct EditTodoView: View {
             ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Enregistrer") {
-                    store.update(todo.id, title: todo.title, context: ContextParsing.pasted(link) ?? context)
+                    onSave(ContextParsing.pasted(link) ?? context)
                     dismiss()
                 }
             }

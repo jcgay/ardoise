@@ -27,7 +27,11 @@ struct DayView: View {
         .frame(minWidth: 420, minHeight: 300)
         // Not behind the edit sheet or while renaming: ⌘Return there must not tick the task.
         .focusedSceneValue(\.taskActions, editing == nil && renaming == nil ? selectedActions : nil)
-        .sheet(item: $editing) { EditTodoView(todo: $0, store: store) }
+        .sheet(item: $editing) { todo in
+            EditTodoView(todo: todo) { context in
+                change(todo.id, "Modifier le contexte") { store.update(todo.id, title: todo.title, context: context) }
+            }
+        }
         .onAppear {
             store.refreshToday()
             showError = store.loadError != nil

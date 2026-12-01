@@ -11,7 +11,7 @@ public final class Store {
         var todos: [Todo]
     }
 
-    public static var defaultFileURL: URL {
+    public nonisolated static var defaultFileURL: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Ardoise/ardoise.json")
     }

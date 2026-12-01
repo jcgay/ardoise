@@ -29,7 +29,10 @@ final class CaptureController: NSObject, NSWindowDelegate {
     private let model = CaptureModel()
     private lazy var panel: CapturePanel = {
         let panel = CapturePanel()
-        panel.contentView = NSHostingView(rootView: CaptureView(model: model, onSubmit: { [weak self] in self?.submit() }, onCancel: { [weak self] in self?.close() }))
+        let hosting = NSHostingView(rootView: CaptureView(model: model, onSubmit: { [weak self] in self?.submit() }, onCancel: { [weak self] in self?.close() }))
+        // The hidden title bar would otherwise push the content down, leaving a gap above the field.
+        hosting.safeAreaRegions = []
+        panel.contentView = hosting
         panel.delegate = self
         return panel
     }()

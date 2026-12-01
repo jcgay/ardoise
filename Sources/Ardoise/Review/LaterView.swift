@@ -3,12 +3,10 @@ import SwiftUI
 
 struct LaterView: View {
     let store: Store
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.undoManager) private var undoManager
 
     var body: some View {
-        VStack(alignment: .leading) {
-            Text("Plus tard").font(.title2.bold())
+        VStack(alignment: .leading, spacing: 0) {
             List(store.laterList()) { todo in
                 HStack {
                     Text(todo.title)
@@ -28,12 +26,7 @@ struct LaterView: View {
             .overlay {
                 if store.laterList().isEmpty { ContentUnavailableView("Rien pour plus tard", systemImage: "tray") }
             }
-            HStack {
-                Spacer()
-                Button("Fermer") { dismiss() }.keyboardShortcut(.defaultAction)
-            }
         }
-        .padding()
-        .frame(width: 520, height: 400)
+        .frame(minWidth: 420, minHeight: 300)
     }
 }

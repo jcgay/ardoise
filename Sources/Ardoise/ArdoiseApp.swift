@@ -11,6 +11,14 @@ struct ArdoiseApp: App {
         Window("Ardoise", id: "day") {
             DayView(store: AppState.store)
         }
+        Window("Plus tard", id: "later") {
+            LaterView(store: AppState.store)
+        }
+        .defaultSize(width: 520, height: 400)
+        Window("Historique", id: "history") {
+            HistoryView(store: AppState.store)
+        }
+        .defaultSize(width: 520, height: 480)
         Window("Revue", id: "review") {
             ReviewView(store: AppState.store)
         }
@@ -23,6 +31,25 @@ struct ArdoiseApp: App {
         Settings {
             SettingsView()
         }
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("Capturer") { AppState.capture.show() }.keyboardShortcut("n")
+            }
+            // In the menus rather than the toolbar, so the shortcuts work from every Ardoise window.
+            CommandGroup(before: .windowList) { WindowCommands() }
+        }
+    }
+}
+
+private struct WindowCommands: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Journée") { openWindow(id: "day") }.keyboardShortcut("0")
+        Button("Plus tard") { openWindow(id: "later") }.keyboardShortcut("l")
+        Button("Historique") { openWindow(id: "history") }.keyboardShortcut("y")
+        Button("Revue") { openWindow(id: "review") }.keyboardShortcut("r")
+        Divider()
     }
 }
 

@@ -9,33 +9,20 @@ struct DayView: View {
     @State private var selection: Todo.ID?
     @State private var editing: Todo?
     @State private var showError = false
-    @State private var showLater = false
-    @State private var showHistory = false
     /// Last day the review was opened automatically, so it is offered once, not on every window open.
     @AppStorage("reviewOfferedDay") private var reviewOfferedDay = ""
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            if !store.toTriage().isEmpty {
-                Button { openWindow(id: "review") } label: {
-                    Label("Hier, à trier (\(store.toTriage().count))", systemImage: "tray.full")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .buttonStyle(.borderless)
-                .padding(.horizontal)
-                .padding(.bottom, 8)
-            }
+            if !store.toTriage().isEmpty { triageBanner }
             Divider()
             list
-            Divider()
-            footer
         }
+        .toolbar { toolbar }
         .frame(minWidth: 420, minHeight: 300)
         .background(moveShortcuts)
         .sheet(item: $editing) { EditTodoView(todo: $0, store: store) }
-        .sheet(isPresented: $showLater) { LaterView(store: store) }
-        .sheet(isPresented: $showHistory) { HistoryView(store: store) }
         .onAppear {
             store.refreshToday()
             showError = store.loadError != nil
@@ -52,15 +39,35 @@ struct DayView: View {
         }
     }
 
-    private var footer: some View {
+    /// Leftovers from past days wait for the morning review: say so with the one action that clears them.
+    private var triageBanner: some View {
         HStack {
-            Button("Plus tard (\(store.laterList().count))") { showLater = true }
-            Button("Historique") { showHistory = true }
+            Label("\(store.toTriage().count) tâche\(store.toTriage().count > 1 ? "s" : "") des jours passés à trier", systemImage: "tray.full")
             Spacer()
-            Button("Faire la revue") { openWindow(id: "review") }
+            Button("Trier") { openWindow(id: "review") }
+                .buttonStyle(.borderedProminent)
         }
-        .buttonStyle(.borderless)
         .padding(10)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+        .padding(.horizontal)
+        .padding(.bottom, 10)
+    }
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItemGroup {
+            Button("Capturer", systemImage: "square.and.pencil") { AppState.capture.show() }
+                .help("Noter une tâche (⌘N)")
+            Button("Plus tard", systemImage: "tray") { openWindow(id: "later") }
+                .help("Plus tard (⌘L)")
+                .badge(store.laterList().count)
+            Button("Historique", systemImage: "clock") { openWindow(id: "history") }
+                .help("Historique (⌘Y)")
+            // Only worth a click when today still has open tasks.
+            if !store.reviewList(store.reviewMode()).isEmpty {
+                Button("Faire la revue", systemImage: "checklist") { openWindow(id: "review") }
+                    .help("Faire la revue (⌘R)")
+            }
+        }
     }
 
     private var header: some View {

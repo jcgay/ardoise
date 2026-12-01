@@ -299,4 +299,45 @@ struct StoreReviewAndErrorTests {
         #expect(store.dayList().map(\.title) == ["A", "B"])
         #expect(store.todos.filter { $0.day == Day("2026-12-02") }.isEmpty)
     }
+
+    @Test func markDoneIsIdempotent() {
+        let clock = StoreTests.Clock(at(2026, 12, 1, 10))
+        let store = Store(fileURL: fileURL, now: { clock.now }, calendar: paris)
+        let todo = store.add(title: "A", context: nil)!
+        store.markDone(todo.id)
+        clock.now = at(2026, 12, 1, 11)
+        store.markDone(todo.id)
+        #expect(store.todos[0].status == .done)
+        #expect(store.todos[0].completedAt == at(2026, 12, 1, 10))
+    }
+
+    @Test func readTodosSeesSavedTasks() throws {
+        let store = Store(fileURL: fileURL, now: { at(2026, 12, 1, 10) }, calendar: paris)
+        store.add(title: "A", context: nil)
+        store.add(title: "B", context: nil)
+        #expect(try Store.readTodos(at: fileURL) == store.todos)
+    }
+
+    @Test func readTodosOfMissingFileIsEmpty() throws {
+        #expect(try Store.readTodos(at: fileURL).isEmpty)
+    }
+
+    @Test func readTodosOfUnreadableFileThrowsAndLeavesIt() throws {
+        try "nope".write(to: fileURL, atomically: true, encoding: .utf8)
+        #expect(throws: (any Error).self) { try Store.readTodos(at: fileURL) }
+        #expect(try String(contentsOf: fileURL, encoding: .utf8) == "nope")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path) == ["ardoise.json"])
+    }
+
+    @Test func markDoneLeavesLaterAndDroppedTasks() {
+        let store = Store(fileURL: fileURL, now: { at(2026, 12, 1, 10) }, calendar: paris)
+        let later = store.add(title: "Later", context: nil)!
+        let dropped = store.add(title: "Dropped", context: nil)!
+        store.triage(later.id, .later)
+        store.triage(dropped.id, .drop)
+        store.markDone(later.id)
+        store.markDone(dropped.id)
+        #expect(store.laterList().map(\.title) == ["Later"])
+        #expect(store.todos.first { $0.id == dropped.id }?.status == .dropped)
+    }
 }

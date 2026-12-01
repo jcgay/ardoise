@@ -30,6 +30,8 @@ struct TodoRow: View {
                 Text(todo.title)
                     .strikethrough(todo.status == .done)
                     .foregroundStyle(todo.status == .done ? .secondary : .primary)
+                    // The checkbox already carries the title as its label: VoiceOver would read it twice.
+                    .accessibilityHidden(true)
             }
             Spacer()
             if let context = todo.context {

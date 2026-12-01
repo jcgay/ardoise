@@ -12,6 +12,8 @@ struct ReviewView: View {
     @State private var mode = ReviewMode.today
     /// Tasks to sort when the review opened: none means there was nothing to clean, not a clean slate earned.
     @State private var started = 0
+    /// Decisions taken in this review, told back at the end.
+    @State private var tally: [Triage: Int] = [:]
 
     private var pending: [Todo] {
         store.reviewList(mode).filter { !handled.contains($0.id) }
@@ -37,6 +39,7 @@ struct ReviewView: View {
                     Label("Rien à trier", systemImage: "tray").font(.title2)
                 } else {
                     Label("Ardoise propre", systemImage: "checkmark.circle").font(.title2)
+                    Text(summary).foregroundStyle(.secondary)
                 }
                 Button("Fermer") { dismissWindow(id: "review") }.keyboardShortcut(.defaultAction)
             }
@@ -46,6 +49,7 @@ struct ReviewView: View {
         .onAppear {
             store.refreshToday()
             handled = []
+            tally = [:]
             // Read from the store, not from the state just set.
             let mode = store.reviewMode()
             self.mode = mode
@@ -57,8 +61,12 @@ struct ReviewView: View {
         Button(role: role) {
             guard let id = pending.first?.id else { return }
             handled.insert(id)
+            tally[triage, default: 0] += 1
             // ⌘Z brings the task back to the front of the review.
-            store.undoably(id, label, undoManager: undoManager, then: { handled.remove(id) }) { store.triage(id, triage) }
+            store.undoably(id, label, undoManager: undoManager, then: {
+                handled.remove(id)
+                tally[triage, default: 1] -= 1
+            }) { store.triage(id, triage) }
         } label: {
             // The key is shown, not spoken: VoiceOver users get the label, everyone learns the shortcut.
             HStack(spacing: 6) {
@@ -67,6 +75,21 @@ struct ReviewView: View {
             }
         }
         .keyboardShortcut(KeyEquivalent(key), modifiers: [])
+    }
+
+    /// "3 pour demain · 1 plus tard · 1 abandonnée": where the day's leftovers went.
+    private var summary: String {
+        func count(_ triage: Triage, _ one: String, _ many: String) -> String? {
+            guard let n = tally[triage], n > 0 else { return nil }
+            return "\(n) \(n > 1 ? many : one)"
+        }
+        let next = mode == .leftovers ? "pour aujourd'hui" : "pour demain"
+        return [
+            count(.done, "faite", "faites"),
+            count(.nextDay, next, next),
+            count(.later, "plus tard", "plus tard"),
+            count(.drop, "abandonnée", "abandonnées"),
+        ].compactMap { $0 }.joined(separator: " · ")
     }
 
     private func nextDayLabel(for todo: Todo) -> String {

@@ -16,6 +16,7 @@ struct LaterView: View {
                     Text(todo.createdAt.formatted(.relative(presentation: .named).locale(Locale(identifier: "fr_FR"))))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .help("Notée le \(todo.createdAt.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "fr_FR"))))")
                     if let context = todo.context {
                         ContextChip(context: context, onTap: { ContextOpener.open(context) })
                     }

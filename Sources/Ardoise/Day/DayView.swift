@@ -79,9 +79,13 @@ struct DayView: View {
     /// "3 sur 7 faites": how far the day has gone.
     private var progress: String {
         let tasks = store.dayList()
-        guard !tasks.isEmpty else { return "" }
         let done = tasks.filter { $0.status == .done }.count
-        return "\(done) sur \(tasks.count) faite\(done > 1 ? "s" : "")"
+        switch done {
+        case _ where tasks.isEmpty: return ""
+        case 0: return "\(tasks.count) à faire"
+        case tasks.count: return "Tout est fait"
+        default: return "\(done) sur \(tasks.count) faite\(done > 1 ? "s" : "")"
+        }
     }
 
     private var list: some View {

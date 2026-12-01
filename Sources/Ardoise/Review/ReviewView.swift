@@ -10,6 +10,8 @@ struct ReviewView: View {
     @State private var handled: Set<Todo.ID> = []
     /// Chosen when the review opens and kept until it closes.
     @State private var mode = ReviewMode.today
+    /// Tasks to sort when the review opened: none means there was nothing to clean, not a clean slate earned.
+    @State private var started = 0
 
     private var pending: [Todo] {
         store.reviewList(mode).filter { !handled.contains($0.id) }
@@ -31,7 +33,11 @@ struct ReviewView: View {
                 }
                 .id(todo.id)
             } else {
-                Label("Ardoise propre", systemImage: "checkmark.circle").font(.title2)
+                if started == 0 {
+                    Label("Rien à trier", systemImage: "tray").font(.title2)
+                } else {
+                    Label("Ardoise propre", systemImage: "checkmark.circle").font(.title2)
+                }
                 Button("Fermer") { dismissWindow(id: "review") }.keyboardShortcut(.defaultAction)
             }
         }
@@ -41,6 +47,7 @@ struct ReviewView: View {
             store.refreshToday()
             handled = []
             mode = store.reviewMode()
+            started = pending.count
         }
     }
 

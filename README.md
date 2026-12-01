@@ -7,6 +7,22 @@ day.
 
 Design: `docs/superpowers/specs/2026-12-01-ardoise-design.md`.
 
+## Utilisation
+
+| Action | Raccourci |
+|---|---|
+| Noter une tâche, depuis n'importe quelle app | ⌃⌥Espace (modifiable dans les Réglages) |
+| Ajouter / annuler dans le panneau de capture | ⏎ / ⎋ |
+| Journée, Plus tard, Historique, Revue | ⌘0, ⌘L, ⌘Y, ⌘R |
+| Marquer comme faite | Espace ou ⌘⏎ |
+| Ouvrir le contexte (Gmail, Slack, IntelliJ, Herdr…) | ⌘O |
+| Renommer | ⏎ ou double-clic |
+| Monter / descendre | ⌥⌘↑ / ⌥⌘↓ |
+| Supprimer (journée), abandonner (Plus tard) | ⌫ |
+| Remettre dans la journée (Plus tard) | ⌘T |
+| Revue : faite, demain, plus tard, abandonner | F, D, P, A |
+| Annuler la dernière action | ⌘Z |
+
 ## Build and run
 
 ```sh

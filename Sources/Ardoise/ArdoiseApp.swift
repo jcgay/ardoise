@@ -37,6 +37,10 @@ struct ArdoiseApp: App {
             }
             // In the menus rather than the toolbar, so the shortcuts work from every Ardoise window.
             CommandGroup(before: .windowList) { WindowCommands() }
+            // The system item looks for a help book Ardoise does not have, and says help is unavailable.
+            CommandGroup(replacing: .help) {
+                Link("Aide d'Ardoise", destination: URL(string: "https://github.com/jcgay/ardoise#utilisation")!)
+            }
             TaskCommands()
         }
     }

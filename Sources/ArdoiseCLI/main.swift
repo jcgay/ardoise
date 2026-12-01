@@ -34,7 +34,8 @@ func list(json: Bool) {
 
 func done(_ prefix: String) {
     let todo: Todo
-    switch findTodo(prefix, in: Store.dayList(readTodos(), on: Day.current(now: Date()))) {
+    // Any day's task, as the app marks any open one done: a leftover of yesterday too.
+    switch findTodo(prefix, in: readTodos().filter { $0.status == .open || $0.status == .done }) {
     case .found(let found): todo = found
     case .notFound: fail("Aucune tâche ne correspond à « \(prefix) ».")
     case .ambiguous(let matches):
@@ -48,12 +49,13 @@ func done(_ prefix: String) {
     NSWorkspace.shared.open(ArdoiseURL.done(todo.id), configuration: configuration) { _, error in
         if let error { fail("Impossible de joindre Ardoise : \(error.localizedDescription)") }
     }
-    let deadline = Date().addingTimeInterval(2)
+    // Long enough for macOS to launch the app when it is not running.
+    let deadline = Date().addingTimeInterval(10)
     while Date() < deadline {
         RunLoop.current.run(until: Date().addingTimeInterval(0.1))
         if readTodos().first(where: { $0.id == todo.id })?.status == .done { return }
     }
-    fail("Ardoise n'a pas confirmé que « \(todo.title) » est faite.")
+    fail("Ardoise n'a pas confirmé que « \(todo.title) » est faite : elle n'a peut-être pas pu enregistrer ses tâches.")
 }
 
 let usage = """

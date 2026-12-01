@@ -63,7 +63,7 @@ Target `ArdoiseCLI`, copied by `scripts/bundle.sh` to
 - `done <id>`: resolves the id from the file, opens
   `ardoise://done?id=<full uuid>` in the background (`NSWorkspace`, without
   activating the app; macOS launches it if needed), then re-reads the file
-  for up to 2 seconds until the task is done. Exit 0 if so, exit 1 with a
+  for up to 10 seconds until the task is done. Exit 0 if so, exit 1 with a
   message otherwise.
 - Errors (missing or unreadable file, unknown or ambiguous id, timeout): a
   message on stderr, non-zero exit, file untouched. No file means an empty list.

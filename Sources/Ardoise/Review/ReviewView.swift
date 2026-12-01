@@ -31,7 +31,7 @@ struct ReviewView: View {
                 }
                 .id(todo.id)
             } else {
-                Text("Ardoise propre ✓").font(.title2)
+                Label("Ardoise propre", systemImage: "checkmark.circle").font(.title2)
                 Button("Fermer") { dismissWindow(id: "review") }.keyboardShortcut(.defaultAction)
             }
         }

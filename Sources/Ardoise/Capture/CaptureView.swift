@@ -6,6 +6,9 @@ import SwiftUI
 @Observable
 final class CaptureModel {
     var title = ""
+    var titleSelection: TextSelection?
+    /// The user typed in the title: a selection read late must not fill it, even once emptied again.
+    var titleEdited = false
     var context: TaskContext?
     var detecting = false
     var editingLink = false
@@ -21,12 +24,21 @@ final class CaptureModel {
     func reset(keepingTitle: Bool) {
         focusRequest += 1
         if !keepingTitle { title = "" }
+        titleSelection = nil
+        titleEdited = false
         context = nil
         detecting = true
         editingLink = false
         linkText = ""
         linkRejected = false
         saveError = nil
+    }
+
+    /// Selected as a whole, so the first keystroke replaces a selection the user did not mean to capture.
+    func prefill(_ text: String) {
+        guard title.isEmpty, !titleEdited else { return }
+        title = text
+        titleSelection = TextSelection(range: title.startIndex..<title.endIndex)
     }
 }
 
@@ -39,7 +51,7 @@ struct CaptureView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                TextField("Nouvelle tâche…", text: $model.title)
+                TextField("Nouvelle tâche…", text: titleBinding, selection: $model.titleSelection)
                     .textFieldStyle(.plain)
                     .font(.title2)
                     .focused($titleFocused)
@@ -69,6 +81,13 @@ struct CaptureView: View {
             // Deferred: focus set before the panel is key is ignored.
             DispatchQueue.main.async { titleFocused = true }
         }
+    }
+
+    private var titleBinding: Binding<String> {
+        Binding(get: { model.title }, set: { text in
+            if text != model.title { model.titleEdited = true }
+            model.title = text
+        })
     }
 
     @ViewBuilder private var contextRow: some View {

@@ -102,6 +102,19 @@ public enum ContextParsing {
         return (rest.isEmpty ? title : rest, context ?? found)
     }
 
+    /// Text selected in the frontmost app, as a one-line task title; nil when there is nothing to keep.
+    public static func selectionTitle(_ selection: String?) -> String? {
+        let words = selection?.split(whereSeparator: \.isWhitespace) ?? []
+        guard !words.isEmpty else { return nil }
+        let line = words.joined(separator: " ")
+        // A whole selected page is not a title: the start says what it is about.
+        guard line.count > 200 else { return line }
+        let start = line.prefix(199)
+        // Cut after the last whole word, so no truncated link ends up as the task's context.
+        let cut = start.lastIndex(of: " ").map { start[...$0] } ?? start
+        return cut + "…"
+    }
+
     public static func app(name:String, bundleID: String?, windowTitle: String?) -> TaskContext {
         let title = windowTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return TaskContext(kind: .app, label: title.isEmpty ? name : "\(name) · \(title)", bundleID: bundleID)

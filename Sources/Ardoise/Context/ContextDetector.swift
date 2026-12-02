@@ -108,16 +108,51 @@ enum Accessibility {
         return Window(title: title, document: document)
     }
 
-    /// Text selected in the app's focused element. Apps that do not expose it (many Electron apps) give nil.
+    /// Text selected in the app's focused element. Terminals that draw their own text (Herdr, Ghostty) give nil.
     static func selectedText(pid: pid_t) -> String? {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.25)
-        var focused: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
-              let focused else { return nil }
-        let element = focused as! AXUIElement
+        // Electron apps (Slack, Claude) build their accessibility tree only once an assistive app asks for it.
+        AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+        if let focused = element(app, kAXFocusedUIElementAttribute),
+           let text = string(focused, kAXSelectedTextAttribute), !text.isEmpty { return text }
+        // Chromium (Slack, Claude, Chrome) reports no focused element once the capture panel is key, but
+        // its page keeps the selection as a text marker range.
+        guard let window = element(app, kAXFocusedWindowAttribute), let page = webArea(in: window) else { return nil }
+        var range: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(page, "AXSelectedTextMarkerRange" as CFString, &range) == .success,
+              let range else { return nil }
+        var text: CFTypeRef?
+        guard AXUIElementCopyParameterizedAttributeValue(page, "AXStringForTextMarkerRange" as CFString, range, &text) == .success
+        else { return nil }
+        return text as? String
+    }
+
+    /// The first page (AXWebArea) under `root`, breadth first: in Slack it sits a dozen elements down.
+    private static func webArea(in root: AXUIElement) -> AXUIElement? {
+        var queue = [root]
+        var visited = 0
+        // shortcut: a page nested deeper than 300 elements is missed; raise the bound if one turns up.
+        while !queue.isEmpty, visited < 300 {
+            let element = queue.removeFirst()
+            visited += 1
+            AXUIElementSetMessagingTimeout(element, 0.25)
+            if string(element, kAXRoleAttribute) == "AXWebArea" { return element }
+            var children: CFTypeRef?
+            if AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &children) == .success {
+                queue += (children as? [AXUIElement]) ?? []
+            }
+        }
+        return nil
+    }
+
+    private static func element(_ parent: AXUIElement, _ attribute: String) -> AXUIElement? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(parent, attribute as CFString, &value) == .success,
+              let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+        let element = value as! AXUIElement
         AXUIElementSetMessagingTimeout(element, 0.25)
-        return string(element, kAXSelectedTextAttribute)
+        return element
     }
 
     private static func string(_ element: AXUIElement, _ attribute: String) -> String? {

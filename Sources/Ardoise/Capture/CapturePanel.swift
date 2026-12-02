@@ -61,9 +61,13 @@ final class CaptureController: NSObject, NSWindowDelegate {
         detection?.cancel()
         selection?.cancel()
         if let pid = frontmost?.processIdentifier, frontmost?.bundleIdentifier != Bundle.main.bundleIdentifier {
+            let clipboard = detector.clipboard
+            let copied = ContextParsing.copiedSelection(clipboard.string, changedAt: clipboard.lastChange, now: Date())
             selection = Task { [model] in
                 // Off the main actor: a hung app or a huge selection must not freeze typing in the panel.
-                let title = await Task.detached { ContextParsing.selectionTitle(Accessibility.selectedText(pid: pid)) }.value
+                let title = await Task.detached {
+                    ContextParsing.selectionTitle(Accessibility.selectedText(pid: pid)) ?? ContextParsing.selectionTitle(copied)
+                }.value
                 // A late reply belongs to a capture that is gone.
                 guard !Task.isCancelled, let title else { return }
                 model.prefill(title)

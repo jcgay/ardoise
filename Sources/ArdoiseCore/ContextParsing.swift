@@ -102,6 +102,17 @@ public enum ContextParsing {
         return (rest.isEmpty ? title : rest, context ?? found)
     }
 
+    public static let copiedSelectionMaxAge: TimeInterval = 5
+
+    /// Text copied just before the capture, standing in for a selection Accessibility cannot read:
+    /// Claude Code copies what it selects itself, Herdr's terminals expose no text. A lone link is left
+    /// out: it is the task's context (a Slack message link), not its title.
+    public static func copiedSelection(_ clipboard: String?, changedAt: Date?, now: Date) -> String? {
+        guard let clipboard, let changedAt, now.timeIntervalSince(changedAt) <= copiedSelectionMaxAge,
+              httpURL(clipboard) == nil else { return nil }
+        return clipboard
+    }
+
     /// Text selected in the frontmost app, as a one-line task title; nil when there is nothing to keep.
     public static func selectionTitle(_ selection: String?) -> String? {
         let words = selection?.split(whereSeparator: \.isWhitespace) ?? []

@@ -9,7 +9,7 @@ let package = Package(
         .executable(name: "Ardoise", targets: ["Ardoise"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/sindresorhus/KeyboardShortcuts", from: "2.0.0"),
+        .package(url: "https://github.com/sindresorhus/KeyboardShortcuts", from: "2.4.0"),
     ],
     targets: [
         .target(name: "ArdoiseCore"),

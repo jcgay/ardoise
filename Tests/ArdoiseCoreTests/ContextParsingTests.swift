@@ -145,4 +145,18 @@ struct ContextParsingTests {
         #expect(ContextParsing.linkInTitle(title, context: herdr) == (title, herdr))
         #expect(ContextParsing.linkInTitle("https://example.com/x", context: nil).title == "https://example.com/x")
     }
+
+    @Test func selectionBecomesOneLineTitle() {
+        #expect(ContextParsing.selectionTitle("  Relire la\n\tPR  du  rules-builder \n") == "Relire la PR du rules-builder")
+        #expect(ContextParsing.selectionTitle(" \n ") == nil)
+        #expect(ContextParsing.selectionTitle(nil) == nil)
+        #expect(ContextParsing.selectionTitle(String(repeating: "a", count: 300)) == String(repeating: "a", count: 199) + "…")
+    }
+
+    @Test func longSelectionIsCutAfterAWholeWord() {
+        let words = String(repeating: "x", count: 180) + " voir https://github.com/jcgay/ardoise/pull/22 fin"
+        let title = ContextParsing.selectionTitle(words)
+        #expect(title == String(repeating: "x", count: 180) + " voir …")
+        #expect(ContextParsing.linkInTitle(title!, context: nil).context == nil)
+    }
 }

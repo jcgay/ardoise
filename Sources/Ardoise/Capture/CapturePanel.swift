@@ -40,6 +40,7 @@ final class CaptureController: NSObject, NSWindowDelegate {
         return panel
     }()
     private var detection: Task<Void, Never>?
+    private var selection: Task<Void, Never>?
     /// The panel lost focus before Enter or Esc.
     private var interrupted = false
     /// Submitted before detection finished: it gets the context when detection lands.
@@ -58,6 +59,16 @@ final class CaptureController: NSObject, NSWindowDelegate {
         // shortcut: a capture reopened before the previous detection lands keeps no context; queue them if it happens.
         awaitingContext = nil
         detection?.cancel()
+        selection?.cancel()
+        if let pid = frontmost?.processIdentifier, frontmost?.bundleIdentifier != Bundle.main.bundleIdentifier {
+            selection = Task { [model] in
+                // Off the main actor: a hung app or a huge selection must not freeze typing in the panel.
+                let title = await Task.detached { ContextParsing.selectionTitle(Accessibility.selectedText(pid: pid)) }.value
+                // A late reply belongs to a capture that is gone.
+                guard !Task.isCancelled, let title else { return }
+                model.prefill(title)
+            }
+        }
         detection = Task { [model, detector, store] in
             let context = if let frontmost, frontmost.bundleIdentifier != Bundle.main.bundleIdentifier {
                 await detector.detect(frontmost: frontmost)
@@ -104,6 +115,7 @@ final class CaptureController: NSObject, NSWindowDelegate {
 
     private func close() {
         if awaitingContext == nil { detection?.cancel() }
+        selection?.cancel()
         panel.orderOut(nil)
     }
 

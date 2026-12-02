@@ -153,6 +153,13 @@ struct ContextParsingTests {
         #expect(ContextParsing.selectionTitle(String(repeating: "a", count: 300)) == String(repeating: "a", count: 199) + "…")
     }
 
+    @Test func onlyTextCopiedInTheLastFiveSecondsStandsInForASelection() {
+        #expect(ContextParsing.copiedSelection("avail est pr", changedAt: now.addingTimeInterval(-5), now: now) == "avail est pr")
+        #expect(ContextParsing.copiedSelection("avail est pr", changedAt: now.addingTimeInterval(-6), now: now) == nil)
+        #expect(ContextParsing.copiedSelection("avail est pr", changedAt: nil, now: now) == nil)
+        #expect(ContextParsing.copiedSelection(" https://acme.slack.com/archives/C1/p1 ", changedAt: now, now: now) == nil)
+    }
+
     @Test func longSelectionIsCutAfterAWholeWord() {
         let words = String(repeating: "x", count: 180) + " voir https://github.com/jcgay/ardoise/pull/22 fin"
         let title = ContextParsing.selectionTitle(words)

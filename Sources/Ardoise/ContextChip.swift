@@ -55,7 +55,8 @@ extension TaskContext {
     var openHint: String {
         switch kind {
         case .gmail: "Ouvrir le mail dans Gmail"
-        case .slack: "Ouvrir le message dans Slack"
+        case .slack where url == nil: "Revenir à Slack"
+        case .slack: url?.scheme == "slack" ? "Ouvrir la conversation dans Slack" : "Ouvrir le message dans Slack"
         case .intellij: "Ouvrir le fichier dans IntelliJ"
         case .herdr: herdr?.claudeSession != nil ? "Reprendre la session Claude dans Herdr" : "Ouvrir l'espace dans Herdr"
         case .browser: "Ouvrir la page"

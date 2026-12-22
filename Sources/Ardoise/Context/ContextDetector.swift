@@ -9,6 +9,8 @@ struct ContextDetector {
     /// Never takes longer than this: the capture panel is usable meanwhile, and a slow app just
     /// yields the generic app context.
     static let timeout = Duration.milliseconds(1500)
+    /// Leaves room in `timeout` for the title, read first: three calls of 0.25 s at worst.
+    private nonisolated static let slackPageTimeout = Duration.milliseconds(700)
 
     func detect(frontmost app: NSRunningApplication) async -> TaskContext? {
         let bundleID = app.bundleIdentifier ?? ""
@@ -19,8 +21,19 @@ struct ContextDetector {
             let (text, changedAt) = (clipboard.string, clipboard.lastChange)
             let withoutTitle = ContextParsing.slack(windowTitle: nil, clipboard: text, changedAt: changedAt, now: Date())
             return await ContextParsing.firstResult(timeout: Self.timeout, fallback: withoutTitle) {
-                ContextParsing.slack(windowTitle: Accessibility.focusedWindow(pid: pid)?.title,
-                                     clipboard: text, changedAt: changedAt, now: Date())
+                let title = Accessibility.focusedWindow(pid: pid)?.title
+                let context = ContextParsing.slack(windowTitle: title, clipboard: text, changedAt: changedAt, now: Date())
+                // A message link just copied wins over the page: no need to look for it.
+                guard context.url == nil, Accessibility.isTrusted else { return context }
+                // Bounded on its own: past `Self.timeout`, the title already read would be lost too.
+                let page = await ContextParsing.firstResult(timeout: Self.slackPageTimeout, fallback: nil) { () -> URL? in
+                    let page = await Accessibility.pageURL(pid: pid, within: Self.slackPageTimeout)
+                    // The user may have changed conversation meanwhile: the link must match the label.
+                    let current = ContextParsing.slack(windowTitle: Accessibility.focusedWindow(pid: pid)?.title,
+                                                       clipboard: nil, changedAt: nil, now: Date())
+                    return current.label == context.label ? page : nil
+                }
+                return ContextParsing.slack(windowTitle: title, page: page, clipboard: nil, changedAt: nil, now: Date())
             }
         }
 
@@ -106,6 +119,24 @@ enum Accessibility {
         let title = string(element, kAXTitleAttribute)
         let document = string(element, kAXDocumentAttribute).flatMap(URL.init(string:))
         return Window(title: title, document: document)
+    }
+
+    /// Address of the page an Electron app shows.
+    static func pageURL(pid: pid_t, within timeout: Duration) async -> URL? {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.25)
+        AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+        // The tree is built after the first request, not during it: try again until it is there.
+        let deadline = ContinuousClock.now + timeout
+        repeat {
+            if let window = element(app, kAXFocusedWindowAttribute), let page = webArea(in: window) {
+                var url: CFTypeRef?
+                AXUIElementCopyAttributeValue(page, kAXURLAttribute as CFString, &url)
+                if let url = url as? URL { return url }
+            }
+            try? await Task.sleep(for: .milliseconds(100))
+        } while ContinuousClock.now < deadline
+        return nil
     }
 
     /// Text selected in the app's focused element. Terminals that draw their own text (Herdr, Ghostty) give nil.

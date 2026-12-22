@@ -123,8 +123,9 @@ Decided in conversation:
   no AppleScript URL access; fall back to the generic app context there (my
   call). A `mail.google.com` URL gets the "Gmail" kind.
 - **Slack desktop**: no scripting API. If the clipboard holds a Slack message
-  link copied recently (about a minute, my call), use it; otherwise the chip
-  just says "Slack" and the user can paste a link. Reopening uses the URL
+  link copied recently (about a minute, my call), use it; otherwise link to
+  the conversation on screen, read from the page's address through the
+  Accessibility API. The user can still paste a link. Reopening uses the URL
   (Slack handles its own links).
 - **IntelliJ IDEA**: window title via the Accessibility API gives project and
   file; turn that into a link that reopens the file in IntelliJ (`idea://`

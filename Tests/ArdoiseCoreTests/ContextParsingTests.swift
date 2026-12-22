@@ -58,6 +58,23 @@ struct ContextParsingTests {
         #expect(label(nil) == "Slack")
     }
 
+    @Test func slackConversationLinkFromPage() {
+        func url(_ page: String?, clipboard: String? = nil) -> String? {
+            ContextParsing.slack(windowTitle: nil, page: page.flatMap(URL.init(string:)), clipboard: clipboard,
+                                 changedAt: now, now: now).url?.absoluteString
+        }
+        #expect(url("https://app.slack.com/client/T01/C9") == "slack://channel?team=T01&id=C9")
+        #expect(url("https://app.slack.com/client/T01/D3B/thread/D3B-1796134131.415049") == "slack://channel?team=T01&id=D3B")
+        // Views that are not a conversation.
+        #expect(url("https://app.slack.com/client/T01/threads") == nil)
+        #expect(url("https://app.slack.com/client/T01") == nil)
+        #expect(url("https://evil.com/client/T01/C9") == nil)
+        #expect(url(nil) == nil)
+        // A message link just copied is more precise.
+        let message = "https://acme.slack.com/archives/C9/p1796134131415049"
+        #expect(url("https://app.slack.com/client/T01/C9", clipboard: message) == message)
+    }
+
     @Test func slackPermalinkBecomesAppLink() {
         let rootState = Data(#"{"workspaces":{"T01":{"id":"T01","domain":"acme","url":"https://acme.slack.com/"}},"other":1}"#.utf8)
         let teamIDs = ContextParsing.slackTeamIDs(rootState: rootState)

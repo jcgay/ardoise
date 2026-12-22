@@ -19,13 +19,22 @@ public enum ContextParsing {
         return parts.dropLast(2).joined(separator: " - ")
     }
 
-    /// The conversation comes from the window title; the message link only from a fresh clipboard,
-    /// as Slack exposes no URL otherwise.
-    public static func slack(windowTitle: String?, clipboard: String?, changedAt: Date?, now: Date) -> TaskContext {
+    /// The conversation comes from the window title and the page's address; the link to a message only
+    /// from a fresh clipboard, as Slack exposes none.
+    public static func slack(windowTitle: String?, page: URL? = nil, clipboard: String?, changedAt: Date?, now: Date) -> TaskContext {
         let fresh = changedAt.map { now.timeIntervalSince($0) <= slackClipboardMaxAge } ?? false
         let url = fresh ? clipboard.flatMap(httpURL).flatMap { isSlackMessage($0) ? $0 : nil } : nil
         return TaskContext(kind: .slack, label: windowTitle.flatMap(slackConversation) ?? "Slack",
-                           url: url, bundleID: "com.tinyspeck.slackmacgap")
+                           url: url ?? page.flatMap(slackConversationLink), bundleID: "com.tinyspeck.slackmacgap")
+    }
+
+    /// The app link to the conversation shown at "https://app.slack.com/client/<team>/<conversation>";
+    /// nil for the other views ("threads", "later"…), which have no uppercase id.
+    private static func slackConversationLink(_ page: URL) -> URL? {
+        let parts = page.pathComponents  // ["/", "client", team, conversation]
+        guard page.host == "app.slack.com", parts.count >= 4, parts[1] == "client",
+              let first = parts[3].first, "CDG".contains(first) else { return nil }
+        return slackChannelLink([URLQueryItem(name: "team", value: parts[2]), URLQueryItem(name: "id", value: parts[3])])
     }
 
     /// Slack titles read "Name (DM) - Workspace - [3 new items -] Slack" or "name (Channel) - …".
@@ -52,6 +61,10 @@ public enum ContextParsing {
             let digits = parts[3].dropFirst()
             items.append(URLQueryItem(name: "message", value: "\(digits.dropLast(6)).\(digits.suffix(6))"))
         }
+        return slackChannelLink(items)
+    }
+
+    private static func slackChannelLink(_ items: [URLQueryItem]) -> URL? {
         var link = URLComponents()
         link.scheme = "slack"
         link.host = "channel"

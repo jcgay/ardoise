@@ -31,7 +31,7 @@ The task keeps its context: the Gmail thread, the Slack message, the IntelliJ fi
 ## Capabilities and Constraints
 
 - Single Mac, local only: data in `~/Library/Application Support/Ardoise/ardoise.json`. No sync, no account, no mobile companion (the author's phone is Android).
-- Context detection relies on AppleScript (Safari, Chrome, Finder), Accessibility (IntelliJ, window titles), the clipboard (Slack links copied in the last minute) and the `herdr-app` / `hc` CLIs.
+- Context detection relies on AppleScript (Safari, Chrome, Finder), Accessibility (IntelliJ, window titles, the Slack conversation), the clipboard (Slack message links copied in the last minute) and the `herdr-app` / `hc` CLIs.
 - UI text in French; code and comments in English.
 - Installed locally via `scripts/install.sh`, signed with a self-signed identity.
 
